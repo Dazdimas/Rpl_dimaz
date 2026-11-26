@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presentasi Proyek Akhir RPL — Pencatat Keuangan Harian</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Inter:wght@400;600&display=swap">
+<style>
+:root {
+  --dark: #10231E;
+  --light: #F6F4EE;
+  --paper: #ECE8DD;
+  --green: #1F7A5A;
+  --amber: #E0A43A;
+  --red: #B4432A;
+  --ink: #10231E;
+  --ink-soft: #4A5A54;
+  --on-dark-soft: #B9CFC6;
+}
+
+body {
+  font-family: 'Inter', Arial, sans-serif;
+  color: var(--ink);
+}
+
+section {
+  padding: 128px 128px 160px;
+  background: var(--light);
+  display: flex;
+  flex-direction: column;
+  counter-increment: page;
+  box-sizing: border-box;
+}
+
+h1, h2, h3 {
+  font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+  color: var(--ink);
+}
+
+h2 {
+  font-size: 72px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -1px;
+}
+
+h3 {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+p {
+  font-size: 32px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.eyebrow {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--green);
+  margin-bottom: 20px;
+}
+
+.lead {
+  font-size: 36px;
+  line-height: 1.4;
+  margin-top: 28px;
+  max-width: 1500px;
+}
+
+.footer {
+  position: absolute;
+  left: 128px;
+  bottom: 64px;
+  width: 1664px;
+  font-size: 24px;
+  color: var(--ink-soft);
+  display: flex;
+  justify-content: space-between;
+}
+
+.footer::after {
+  content: counter(page);
+}
+
+/* Slide gelap */
+.dark {
+  background: var(--dark);
+}
+.dark h1, .dark h2, .dark h3 {
+  color: var(--light);
+}
+.dark p {
+  color: var(--on-dark-soft);
+}
+.dark .eyebrow {
+  color: var(--amber);
+}
+.dark .footer {
+  color: var(--on-dark-soft);
+}
+
+/* Cover */
+.cover {
+  justify-content: space-between;
+}
+.cover h1 {
+  font-size: 120px;
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -3px;
+  max-width: 1500px;
+}
+.cover .sub {
+  font-size: 40px;
+  color: var(--on-dark-soft);
+  margin-top: 32px;
+  max-width: 1300px;
+}
+.cover .meta {
+  font-size: 28px;
+  color: var(--on-dark-soft);
+}
+.cover .meta b {
+  color: var(--light);
+}
+.cover .bar {
+  width: 160px;
+  height: 12px;
+  background: var(--amber);
+  border-radius: 6px;
+  margin-bottom: 40px;
+}
+
+/* Kartu */
+.cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 32px;
+  margin-top: 56px;
+}
+.card {
+  background: #FFFDF8;
+  border: 2px solid #DCD6C6;
+  border-radius: 20px;
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.card .card-text {
+  font-size: 28px;
+  line-height: 1.45;
+}
+.card .num {
+  font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+  font-size: 72px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--green);
+}
+
+/* Tabel fitur */
+.split {
+  display: flex;
+  gap: 56px;
+  margin-top: 40px;
+  flex: 1;
+}
+.split .col-main {
+  flex: 1.15;
+}
+.split .col-side {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+table.status {
+  font-size: 26px;
+  color: var(--ink);
+  width: 100%;
+}
+.shot {
+  width: 760px;
+  height: 560px;
+  object-fit: contain;
+  background: var(--paper);
+  border-radius: 16px;
+}
+.caption {
+  font-size: 24px;
+}
+
+/* Langkah demo */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 48px;
+}
+.step {
+  display: flex;
+  gap: 32px;
+  align-items: center;
+  padding: 22px 0;
+  border-top: 2px solid #DCD6C6;
+}
+.step .no {
+  font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+  font-size: 44px;
+  font-weight: 800;
+  color: var(--green);
+  width: 72px;
+}
+.step .what {
+  font-size: 32px;
+  color: var(--ink);
+  flex: 1;
+}
+.step .see {
+  font-size: 26px;
+  color: var(--ink-soft);
+  width: 620px;
+}
+
+/* Kondisi gagal */
+.fail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  margin-top: 56px;
+}
+.box-in {
+  background: var(--dark);
+  border-radius: 20px;
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.box-in h3 {
+  color: var(--light);
+}
+.box-in .code {
+  font-family: 'Courier New', monospace;
+  font-size: 26px;
+  line-height: 1.5;
+  color: var(--on-dark-soft);
+}
+.box-out {
+  background: #FBEDE6;
+  border: 3px solid var(--red);
+  border-radius: 20px;
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.box-out h3 {
+  color: var(--red);
+}
+.box-out .msg {
+  font-size: 30px;
+  color: var(--ink);
+}
+.note {
+  font-size: 28px;
+  margin-top: 40px;
+}
+
+/* UAT */
+.uat {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 48px;
+  margin-top: 48px;
+}
+.uat ul {
+  font-size: 28px;
+  line-height: 1.5;
+  color: var(--ink);
+  padding-left: 32px;
+}
+.finding {
+  background: #FFF4DC;
+  border-left: 10px solid var(--amber);
+  border-radius: 0 20px 20px 0;
+  padding: 36px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.finding .label {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #8A5A0B;
+}
+.finding .body {
+  font-size: 28px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+/* Penutup */
+.risks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  margin-top: 56px;
+}
+.risk {
+  border: 2px solid #3A554C;
+  border-radius: 20px;
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.risk .tag {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--dark);
+  background: var(--amber);
+  border-radius: 999px;
+  padding: 6px 20px;
+  align-self: flex-start;
+}
+.risk .risk-text {
+  font-size: 28px;
+  line-height: 1.45;
+}
+.closing {
+  font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+  font-size: 44px;
+  font-weight: 700;
+  color: var(--light);
+  margin-top: 56px;
+}
+
+/* Gerak masuk */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.in {
+  animation: rise 500ms ease-out both;
+  animation-delay: calc(var(--i, 0) * 120ms);
+}
+
+html, body { margin: 0; background: #2A2F2D; }
+body { counter-reset: page; }
+.stage { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 24px 0 48px; }
+.frame { width: calc(1920px * var(--s)); height: calc(1080px * var(--s)); overflow: hidden; position: relative; }
+section { width: 1920px; height: 1080px; position: relative; transform: scale(var(--s)); transform-origin: 0 0; margin: 0; }
+section p, section h1, section h2, section h3, section ul { margin: 0; }
+section th { text-align: left; }
+section table { border-collapse: collapse; }
+section td, section th { padding: 12px 14px; border-bottom: 1px solid #DCD6C6; }
+.notes { display: block; width: calc(1920px * var(--s)); color: #C9D3CF; font: 15px/1.5 Inter, Arial, sans-serif; }
+:root { --s: 0.6; }
+@media (max-width: 1200px) { :root { --s: 0.45; } }
+</style></head><body><div class="stage">
+<div class="frame"><section id="cover" class="dark cover">
+<div>
+<div class="bar"></div>
+<p class="eyebrow">Proyek Akhir · Rekayasa Perangkat Lunak</p>
+<h1 class="in">Pencatat Keuangan Harian</h1>
+<p class="sub in" style="--i:1">Aplikasi web untuk mencatat pemasukan dan pengeluaran, lalu melihat saldo, anggaran, dan grafik dalam satu layar.</p>
+</div>
+<p class="meta"><b>[Nama Anggota Kelompok]</b> · [NIM] · [Kelas / Dosen Pengampu] · keuangan-rpl.vercel.app</p>
+
+</section></div><aside class="notes">Catatan pembicara: Perkenalkan nama dan peran tiap anggota. Sebutkan bahwa aplikasi sudah online di keuangan-rpl.vercel.app dan kode ada di GitHub (Dazdimas/Rpl_dimaz).</aside>
+
+<div class="frame"><section id="masalah">
+<p class="eyebrow">1 · Masalah dan pengguna sasaran</p>
+<h2>Uang harian keluar sedikit-sedikit, lalu tak tercatat</h2>
+<div class="cards">
+<div class="card in" style="--i:0"><h3>Masalahnya</h3><p class="card-text">Catatan di buku atau ingatan mudah hilang. Akhir bulan, saldo tidak cocok dan tidak jelas uang habis untuk apa.</p></div>
+<div class="card in" style="--i:1"><h3>Siapa yang mengalami</h3><p class="card-text">Mahasiswa, pekerja muda, dan rumah tangga yang mengatur uang harian sendiri dan butuh cara cepat untuk mencatat.</p></div>
+<div class="card in" style="--i:2"><h3>Cara aplikasi membantu</h3><p class="card-text">Catat transaksi dalam beberapa detik. Saldo, total, grafik per kategori, dan sisa anggaran bulanan langsung dihitung otomatis.</p></div>
+</div>
+<p class="footer">Pencatat Keuangan Harian</p>
+
+</section></div><aside class="notes">Catatan pembicara: Ceritakan contoh nyata: belanja kecil yang tidak tercatat membuat saldo akhir bulan meleset. Tekankan bahwa aplikasi menghitung otomatis dengan rumus saldo akhir = saldo awal + pemasukan − pengeluaran.</aside>
+
+<div class="frame"><section id="fitur">
+<p class="eyebrow">2 · Fitur yang selesai</p>
+<h2>Fitur inti berjalan; login dan MySQL belum</h2>
+<div class="split">
+<div class="col-main">
+<table class="status">
+<tr><th style="width:46%">Target awal</th><th style="width:54%">Hasil akhir</th></tr>
+<tr><td>Catat pemasukan &amp; pengeluaran</td><td>Selesai, plus edit, hapus, kategori</td></tr>
+<tr><td>Ringkasan saldo otomatis</td><td>Selesai</td></tr>
+<tr><td>Riwayat transaksi</td><td>Selesai, plus filter tanggal &amp; kategori</td></tr>
+<tr><td>(tambahan)</td><td>Grafik per kategori, batas anggaran</td></tr>
+<tr><td>Atur saldo awal</td><td>Sebagian: tetap Rp 5.000.000</td></tr>
+<tr><td>Login &amp; peran Admin</td><td>Belum dikerjakan</td></tr>
+<tr><td>Database MySQL</td><td>Diganti file JSON</td></tr>
+</table>
+</div>
+<div class="col-side">
+<img class="shot" src="tampilan_demo.png" alt="Tangkapan layar aplikasi: form tambah transaksi, batas anggaran, grafik pengeluaran per kategori, dan tabel riwayat transaksi">
+<p class="caption">Tampilan aplikasi: form, anggaran, grafik, dan riwayat.</p>
+</div>
+</div>
+<p class="footer">Pencatat Keuangan Harian</p>
+
+</section></div><aside class="notes">Catatan pembicara: Jujur soal gap: 4 dari 7 target selesai penuh dan ada 2 fitur tambahan (grafik, anggaran). Saldo awal masih nilai tetap. Login/Admin dan MySQL belum ada; data disimpan di file JSON. Ini dibahas lagi di slide risiko.</aside>
+
+<div class="frame"><section id="arsitektur">
+<p class="eyebrow">3 · Arsitektur aplikasi</p>
+<h2>Satu permintaan, dari layar sampai file data</h2>
+<div style="position:relative; width:1664px; height:520px; margin-top:56px;">
+<div style="position:absolute; left:0; top:60px; width:400px; height:300px; box-sizing:border-box; background:#FFFDF8; border:2px solid #DCD6C6; border-radius:20px; padding:32px; display:flex; flex-direction:column; gap:12px;">
+<h3>Frontend</h3>
+<p style="font-size:26px; line-height:1.4;">HTML, CSS, JavaScript, Chart.js<br>Vercel: keuangan-rpl</p>
+</div>
+<div style="position:absolute; left:632px; top:60px; width:400px; height:300px; box-sizing:border-box; background:#10231E; border-radius:20px; padding:32px; display:flex; flex-direction:column; gap:12px;">
+<h3 style="color:#F6F4EE;">API REST (PHP)</h3>
+<p style="font-size:26px; line-height:1.4; color:#B9CFC6;">api.php: validasi, CORS, log<br>Vercel: keuangan-rpl-api</p>
+</div>
+<div style="position:absolute; left:1264px; top:60px; width:400px; height:300px; box-sizing:border-box; background:#FFFDF8; border:2px solid #DCD6C6; border-radius:20px; padding:32px; display:flex; flex-direction:column; gap:12px;">
+<h3>Penyimpanan</h3>
+<p style="font-size:26px; line-height:1.4;">data.json (lokal: storage/; Vercel: /tmp)<br>Log JSON per baris</p>
+</div>
+<svg style="position:absolute;left:384px;top:150px" width="264" height="40"><defs><marker id="at8r77m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1F7A5A"/></marker></defs><line x1="20" y1="20" x2="244" y2="20" stroke="#1F7A5A" stroke-width="4" marker-end="url(#at8r77m)"/></svg>
+<svg style="position:absolute;left:384px;top:230px" width="264" height="40"><defs><marker id="agcoqsb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1F7A5A"/></marker></defs><line x1="244" y1="20" x2="20" y2="20" stroke="#1F7A5A" stroke-width="4" marker-end="url(#agcoqsb)"/></svg>
+<svg style="position:absolute;left:1016px;top:190px" width="264" height="40"><defs><marker id="aamtrbj" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1F7A5A"/></marker></defs><line x1="20" y1="20" x2="244" y2="20" stroke="#1F7A5A" stroke-width="4" marker-start="url(#aamtrbj)" marker-end="url(#aamtrbj)"/></svg>
+<p style="position:absolute; left:404px; top:96px; width:224px; font-size:24px; text-align:center; color:#1F7A5A; font-weight:600;">fetch JSON</p>
+<p style="position:absolute; left:404px; top:268px; width:224px; font-size:24px; text-align:center; color:#1F7A5A; font-weight:600;">data + ringkasan</p>
+<p style="position:absolute; left:1036px; top:136px; width:224px; font-size:24px; text-align:center; color:#1F7A5A; font-weight:600;">baca / tulis</p>
+<p style="position:absolute; left:0; top:420px; width:1664px; font-size:28px; color:#4A5A54;">GET, POST, PUT, DELETE ke /api.php. Server mengunci file selama request dan menulis secara atomik, lalu mengirim ulang seluruh data beserta saldo terbaru.</p>
+</div>
+<p class="footer">Pencatat Keuangan Harian</p>
+
+</section></div><aside class="notes">Catatan pembicara: Alur: pengguna mengisi form → JavaScript mengirim fetch JSON ke api.php → PHP memvalidasi input, menolak origin asing (CORS daftar izin), mengunci file, menulis data.json secara atomik → mengembalikan seluruh transaksi + ringkasan saldo → frontend menggambar ulang tabel, kartu saldo, dan grafik. MySQL masih rancangan (database.sql).</aside>
+
+<div class="frame"><section id="demo">
+<p class="eyebrow">4 · Demo langsung: alur utama</p>
+<h2>Catat pengeluaran, lihat saldo dan anggaran berubah</h2>
+<div class="steps">
+<div class="step in" style="--i:0"><p class="no">1</p><p class="what">Buka keuangan-rpl.vercel.app</p><p class="see">Saldo akhir awal Rp 7.150.000</p></div>
+<div class="step in" style="--i:1"><p class="no">2</p><p class="what">Isi form: Pengeluaran, Makanan, Rp 50.000</p><p class="see">Tanggal otomatis hari ini</p></div>
+<div class="step in" style="--i:2"><p class="no">3</p><p class="what">Klik Simpan Transaksi</p><p class="see">Muncul “Transaksi berhasil ditambahkan.”</p></div>
+<div class="step in" style="--i:3"><p class="no">4</p><p class="what">Lihat hasilnya di satu layar</p><p class="see">Saldo turun Rp 50.000, grafik dan anggaran ikut berubah</p></div>
+</div>
+<p class="footer">Pencatat Keuangan Harian</p>
+
+</section></div><aside class="notes">Catatan pembicara: Lakukan demo di aplikasi online. Sebelum mulai, catat angka saldo akhir yang tampil (data demo bisa kembali ke data contoh, jadi angka bisa berbeda dari slide). Setelah simpan, tunjuk: kartu Saldo Akhir dan Pengeluaran, baris baru di tabel riwayat, irisan Makanan di grafik, dan progress batas anggaran.</aside>
+
+<div class="frame"><section id="gagal">
+<p class="eyebrow">4 · Demo langsung: kondisi gagal</p>
+<h2>Input tidak valid ditolak dengan pesan yang jelas</h2>
+<div class="fail-grid">
+<div class="box-in in" style="--i:0">
+<h3>Dikirim ke API</h3>
+<p class="code">POST /api.php<br>{ "jenis": "pengeluaran",<br>&#160;&#160;"kategori": "Makanan",<br>&#160;&#160;"nominal": -5 }</p>
+</div>
+<div class="box-out in" style="--i:1">
+<h3>Ditolak: HTTP 400</h3>
+<p class="msg">“Nominal harus bilangan bulat antara 1 dan 999999999999.”</p>
+<p class="msg">Data tidak berubah, saldo tetap.</p>
+</div>
+</div>
+<p class="note">Di browser, form juga menahan nominal kosong, 0, desimal, dan keterangan lebih dari 255 karakter sebelum dikirim.</p>
+<p class="footer">Pencatat Keuangan Harian</p>
+
+</section></div><aside class="notes">Catatan pembicara: Cara demo: di form, isi nominal 0 lalu klik Simpan, browser langsung menolak. Untuk menunjukkan validasi server, kirim request lewat Postman atau curl dengan nominal -5. Validasi ada di dua sisi; server tetap menjadi pertahanan utama.</aside>
+
+<div class="frame"><section id="pengujian">
+<p class="eyebrow">5 · Pengujian</p>
+<h2>Setiap perubahan dicek oleh test otomatis</h2>
+<div class="cards">
+<div class="card in" style="--i:0"><p class="num">68/68</p><h3>Unit &amp; integrasi lulus</h3><p class="card-text">Perhitungan saldo, validasi input, log aman, penyimpanan, dan semua endpoint API.</p></div>
+<div class="card in" style="--i:1"><p class="num">13/13</p><h3>Skenario E2E lulus</h3><p class="card-text">Tambah, edit, hapus, filter, anggaran, grafik, dan payload XSS tampil sebagai teks.</p></div>
+<div class="card in" style="--i:2"><p class="num">18/19</p><h3>Cek keamanan lulus</h3><p class="card-text">Satu masih terbuka: login belum ada (SEC-19).</p></div>
+</div>
+<p class="footer">Pencatat Keuangan Harian</p>
+
+</section></div><aside class="notes">Catatan pembicara: Test dijalankan dengan php tests/run_tests.php dan php tests/security_scan.php, tanpa dependensi tambahan. 68 test termasuk 8 test baru dari perbaikan bug pasca-deploy (Pertemuan 10). E2E 13/13 dijalankan di browser pada build lokal.</aside>
+
+<div class="frame"><section id="uat">
+<p class="eyebrow">5 · User Acceptance Test</p>
+<h2>Dicoba pengguna, satu temuan langsung diperbaiki</h2>
+<div class="uat">
+<div>
+<h3>Penguji</h3>
+<p style="font-size:28px; margin:8px 0 28px;">[Jumlah] orang: [nama/peran, mis. 3 mahasiswa, 1 orang tua]</p>
+<h3>Skenario</h3>
+<ul>
+<li>Catat pemasukan dan pengeluaran</li>
+<li>Edit dan hapus transaksi</li>
+<li>Filter riwayat per tanggal/kategori</li>
+<li>Set batas anggaran bulanan</li>
+</ul>
+</div>
+<div class="finding in" style="--i:1">
+<p class="label">Temuan penting</p>
+<p class="body"><b>Tanggal otomatis salah sebelum pukul 07.00 WIB.</b> Form memakai jam UTC, sehingga transaksi pagi tercatat ke hari sebelumnya. Di tanggal 1, bulan anggaran juga menunjuk bulan lalu.</p>
+<p class="label">Tindak lanjut</p>
+<p class="body">Dicatat sebagai issue GitHub, diperbaiki memakai tanggal lokal perangkat. Bersama 14 bug pasca-deploy lain.</p>
+</div>
+</div>
+<p class="footer">Pencatat Keuangan Harian</p>
+
+</section></div><aside class="notes">Catatan pembicara: Isi bagian penguji dengan data UAT yang sebenarnya; jangan dikarang. Jika temuan ini bukan dari penguji UAT, sebutkan bahwa temuan berasal dari pengecekan pasca-deploy (Pertemuan 10). Total 15 bug pasca-deploy dicatat sebagai issue GitHub di repo Dazdimas/Rpl_dimaz.</aside>
+
+<div class="frame"><section id="penutup" class="dark">
+<p class="eyebrow">Yang masih terbuka</p>
+<h2>Dua risiko yang perlu diketahui pengguna</h2>
+<div class="risks">
+<div class="risk in" style="--i:0"><p class="tag">Belum ada login</p><p class="risk-text">Siapa pun yang membuka alamat aplikasi bisa melihat dan mengubah data. Karena itu demo online hanya untuk data contoh, bukan keuangan asli.</p></div>
+<div class="risk in" style="--i:1"><p class="tag">Data demo sementara</p><p class="risk-text">Di Vercel data disimpan di /tmp, jadi bisa kembali ke data contoh. Kini ada banner peringatan; solusi permanennya pindah ke MySQL.</p></div>
+</div>
+<p class="closing">Terima kasih. Silakan bertanya.</p>
+<p class="footer">Pencatat Keuangan Harian</p>
+
+</section></div><aside class="notes">Catatan pembicara: Rencana berikutnya: login dan peran Admin sesuai rancangan tabel users, database MySQL dari database.sql, dan saldo awal yang bisa diubah pengguna.</aside>
+
+</div></body></html>
