@@ -13,6 +13,12 @@ define('STORAGE_DIR', getenv('VERCEL')
 define('DATA_FILE', getenv('KEUANGAN_DATA_FILE') ?: STORAGE_DIR . DIRECTORY_SEPARATOR . 'data.json');
 define('LOG_FILE', getenv('KEUANGAN_LOG_FILE') ?: STORAGE_DIR . DIRECTORY_SEPARATOR . 'logs' . DIRECTORY_SEPARATOR . 'app.log');
 
+/** Di Vercel data disimpan di /tmp per instance dan bisa hilang kapan saja. */
+function penyimpananSementara(): bool
+{
+    return getenv('VERCEL') !== false && getenv('KEUANGAN_DATA_FILE') === false;
+}
+
 class ValidasiGagal extends RuntimeException
 {
 }
@@ -110,6 +116,11 @@ function catatLog(string $level, string $event, array $konteks = []): void
 
     // Kegagalan menulis log tidak boleh menggagalkan permintaan pengguna.
     @file_put_contents(LOG_FILE, $baris . PHP_EOL, FILE_APPEND | LOCK_EX);
+
+    // Di Vercel, /tmp tidak bisa dibuka developer; stderr masuk ke Runtime Logs dashboard.
+    if (getenv('VERCEL') !== false && getenv('KEUANGAN_LOG_FILE') === false) {
+        @file_put_contents('php://stderr', $baris . PHP_EOL);
+    }
 }
 
 function dataAwal(): array

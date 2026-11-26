@@ -233,6 +233,17 @@ uji('POST bukan JSON -> 415', fn() => sama(415, http('POST', $api, 'a=1', ['Cont
 uji('POST JSON rusak -> 400', fn() => sama(400, http('POST', $api, '{rusak', ['Content-Type' => 'application/json'])['status']));
 uji('POST body > 16 KB -> 413', fn() => sama(413, kirimJson('POST', $api, transaksiValid(['keterangan' => str_repeat('a', 20000)]))['status']));
 uji('metode PATCH -> 405', fn() => sama(405, http('PATCH', $api)['status']));
+uji('405 menyertakan header Allow', fn() => benar(str_contains(http('PATCH', $api)['headers']['allow'] ?? '', 'GET'), 'header Allow tidak ada'));
+uji('HEAD (health check) -> 200', fn() => sama(200, http('HEAD', $api)['status']));
+uji('POST action tidak dikenal -> 400 dan tidak menambah transaksi', function () use ($api) {
+    $sebelum = count(http('GET', $api)['json']['data']);
+    sama(400, kirimJson('POST', "$api?action=xyz", transaksiValid())['status']);
+    sama($sebelum, count(http('GET', $api)['json']['data']));
+});
+uji('DELETE tanpa id -> 400', fn() => sama(400, http('DELETE', $api)['status']));
+uji('DELETE id bukan angka -> 400', fn() => sama(400, http('DELETE', "$api?id=abc")['status']));
+uji('PUT id "1abc" -> 400', fn() => sama(400, kirimJson('PUT', "$api?id=1abc", transaksiValid())['status']));
+uji('GET memuat flag penyimpanan_sementara', fn() => sama(false, http('GET', $api)['json']['penyimpanan_sementara']));
 uji('Origin frontend diizinkan oleh CORS', function () use ($api, $frontend) {
     $r = http('GET', $api, null, $frontend);
     sama(200, $r['status']);
@@ -248,6 +259,11 @@ uji('halaman status backend tampil', function () use ($base) {
     $r = http('GET', "$base/index.php");
     sama(200, $r['status']);
     benar(str_contains($r['body'], 'Saldo Akhir'), 'isi halaman tidak sesuai');
+});
+uji('halaman status menampilkan path endpoint yang benar', function () use ($base) {
+    $r = http('GET', "$base/index.php");
+    benar(str_contains($r['body'], 'GET /api.php'), 'path endpoint salah');
+    benar(!str_contains($r['body'], '/backend/api.php'), 'masih menampilkan /backend/api.php');
 });
 uji('error 500 generik dengan kode referensi yang ada di log', function () use ($api, $dataFile, $logFile) {
     file_put_contents($dataFile, '{rusak');

@@ -23,6 +23,7 @@ function kirimSemua(array $db, string $message = ''): void
         'kategori' => KATEGORI,
         'budget_bulanan' => (int) $db['budget_bulanan'],
         'summary' => buatRingkasan($db['transactions']),
+        'penyimpanan_sementara' => penyimpananSementara(),
     ]);
 }
 
@@ -56,6 +57,10 @@ function validasiAtauTolak(callable $validasi, array $input): mixed
 
 function cariIndex(array $transactions, int $id): int
 {
+    if ($id < 1) {
+        tolak('id_tidak_valid', 'Parameter id wajib berupa bilangan bulat positif.', 400);
+    }
+
     foreach ($transactions as $index => $item) {
         if ((int) $item['id'] === $id) {
             return $index;
@@ -95,9 +100,10 @@ if ($method === 'OPTIONS') {
 $kunci = kunciData();
 $db = bacaData();
 $action = $_GET['action'] ?? '';
-$id = (int) ($_GET['id'] ?? 0);
+$id = validasiBilangan($_GET['id'] ?? null, 1, PHP_INT_MAX) ?? 0;
 
-if ($method === 'GET') {
+// HEAD dipakai uptime monitor/health check; jawab seperti GET (body dibuang oleh server).
+if ($method === 'GET' || $method === 'HEAD') {
     kirimSemua($db);
 }
 
@@ -107,6 +113,11 @@ if ($method === 'POST' && $action === 'budget') {
     simpanData($db);
     catatLog('INFO', 'budget.diubah', ['budget_bulanan' => $db['budget_bulanan']]);
     kirimSemua($db, 'Batas anggaran berhasil disimpan.');
+}
+
+// action lain tidak dikenal: tolak, jangan diam-diam diperlakukan sebagai tambah transaksi.
+if ($method === 'POST' && $action !== '') {
+    tolak('action_tidak_dikenal', 'Parameter action tidak dikenal.', 400);
 }
 
 // POST api.php  -> tambah transaksi
@@ -140,4 +151,5 @@ if ($method === 'DELETE') {
     kirimSemua($db, 'Transaksi berhasil dihapus.');
 }
 
+header('Allow: GET, HEAD, POST, PUT, DELETE, OPTIONS');
 kirim(['success' => false, 'message' => 'Metode tidak diizinkan.'], 405);

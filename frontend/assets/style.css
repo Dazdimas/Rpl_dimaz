@@ -232,3 +232,17 @@ th {
 .btn-hapus:hover {
     background: #b91c1c;
 }
+
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.banner {
+    background: #fef3c7;
+    border: 1px solid #f59e0b;
+    color: #78350f;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin: 0 0 16px;
+}

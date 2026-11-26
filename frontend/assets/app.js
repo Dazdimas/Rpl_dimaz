@@ -9,18 +9,63 @@ const state = {
 
 let chart = null;
 
-async function request(url, options = {}) {
-    const response = await fetch(url, {
-        headers: { 'Content-Type': 'application/json' },
-        ...options,
-    });
-    const result = await response.json();
+class ApiError extends Error {
+    constructor(message, status) {
+        super(message);
+        this.status = status;
+    }
+}
 
-    if (!result.success) {
-        throw new Error(result.message || 'Permintaan ke backend gagal');
+async function request(url, options = {}) {
+    // Content-Type JSON hanya untuk request ber-body. Pada GET header ini memicu
+    // preflight CORS yang tidak perlu (satu round-trip tambahan ke backend).
+    const headers = options.body ? { 'Content-Type': 'application/json' } : {};
+
+    let response;
+    try {
+        response = await fetch(url, { ...options, headers });
+    } catch (error) {
+        throw new ApiError('Tidak bisa terhubung ke server. Periksa koneksi internet lalu coba lagi.', 0);
+    }
+
+    let result = null;
+    try {
+        result = await response.json();
+    } catch (error) {
+        // Body bukan JSON (mis. halaman error HTML dari Vercel saat timeout/502).
+    }
+
+    if (!result || typeof result !== 'object') {
+        throw new ApiError(`Server memberi respons yang tidak terduga (HTTP ${response.status}). Coba lagi beberapa saat lagi.`, response.status);
+    }
+
+    if (!response.ok || !result.success) {
+        const ref = result.ref ? ` (kode referensi: ${result.ref})` : '';
+        throw new ApiError((result.message || 'Permintaan ke backend gagal.') + ref, response.status);
     }
 
     return result;
+}
+
+/** Tanggal lokal perangkat (bukan UTC) dalam format YYYY-MM-DD. */
+function tanggalLokal(date = new Date()) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+/** Selama request berjalan tombol dinonaktifkan agar klik ganda tidak mengirim dua kali. */
+async function denganTombol(button, aksi) {
+    if (button.disabled) {
+        return;
+    }
+    button.disabled = true;
+    try {
+        await aksi();
+    } finally {
+        button.disabled = false;
+    }
 }
 
 function applyResult(result) {
@@ -29,6 +74,7 @@ function applyResult(result) {
     state.budgetBulanan = result.budget_bulanan;
 
     renderKategoriOptions();
+    document.getElementById('bannerSementara').hidden = !result.penyimpanan_sementara;
     renderSummary(result.summary);
     renderFiltered();
     renderBudget();
@@ -39,7 +85,7 @@ async function fetchTransactions() {
         applyResult(await request(apiUrl));
     } catch (error) {
         console.error(error);
-        alert('Gagal mengambil data dari backend. Pastikan server PHP berjalan.');
+        alert(`Gagal mengambil data dari backend. ${error.message}`);
     }
 }
 
@@ -127,6 +173,11 @@ function renderChart(data) {
     document.getElementById('chartPengeluaran').hidden = isEmpty;
 
     if (typeof Chart === 'undefined') {
+        // Chart.js dari CDN gagal dimuat (diblokir/offline): beri tahu, jangan kanvas kosong.
+        const kosong = document.getElementById('chartKosong');
+        kosong.textContent = 'Grafik tidak dapat dimuat. Periksa koneksi lalu muat ulang halaman.';
+        kosong.hidden = false;
+        document.getElementById('chartPengeluaran').hidden = true;
         return;
     }
 
@@ -165,7 +216,7 @@ function renderBudget() {
     const budgetInput = document.getElementById('budgetBulanan');
 
     if (!bulanInput.value) {
-        bulanInput.value = new Date().toISOString().slice(0, 7);
+        bulanInput.value = tanggalLokal().slice(0, 7);
     }
     if (document.activeElement !== budgetInput) {
         budgetInput.value = state.budgetBulanan;
@@ -236,7 +287,7 @@ function startEdit(id) {
 function resetForm() {
     state.editId = null;
     document.getElementById('formTransaksi').reset();
-    document.getElementById('tanggal').valueAsDate = new Date();
+    document.getElementById('tanggal').value = tanggalLokal();
     document.getElementById('formTitle').textContent = 'Tambah Transaksi';
     document.getElementById('btnSimpan').textContent = 'Simpan Transaksi';
     document.getElementById('btnBatal').hidden = true;
@@ -254,6 +305,9 @@ async function deleteTransaction(id) {
         }
     } catch (error) {
         console.error(error);
+        if (error.status === 404) {
+            await fetchTransactions();
+        }
         alert(error.message);
     }
 }
@@ -265,19 +319,28 @@ async function submitTransaction(event) {
     const isEdit = state.editId !== null;
     const url = isEdit ? `${apiUrl}?id=${state.editId}` : apiUrl;
 
-    try {
-        const result = await request(url, {
-            method: isEdit ? 'PUT' : 'POST',
-            body: JSON.stringify(payload),
-        });
+    await denganTombol(document.getElementById('btnSimpan'), async () => {
+        try {
+            const result = await request(url, {
+                method: isEdit ? 'PUT' : 'POST',
+                body: JSON.stringify(payload),
+            });
 
-        applyResult(result);
-        resetForm();
-        alert(result.message);
-    } catch (error) {
-        console.error(error);
-        alert(error.message);
-    }
+            applyResult(result);
+            resetForm();
+            alert(result.message);
+        } catch (error) {
+            console.error(error);
+            if (isEdit && error.status === 404) {
+                // Transaksi sudah tidak ada (dihapus/data demo direset): keluar dari mode edit.
+                resetForm();
+                await fetchTransactions();
+                alert('Transaksi yang diedit sudah tidak ada. Data telah dimuat ulang.');
+                return;
+            }
+            alert(error.message);
+        }
+    });
 }
 
 async function submitBudget(event) {
@@ -285,18 +348,20 @@ async function submitBudget(event) {
 
     const budget = Number(document.getElementById('budgetBulanan').value);
 
-    try {
-        const result = await request(`${apiUrl}?action=budget`, {
-            method: 'POST',
-            body: JSON.stringify({ budget_bulanan: budget }),
-        });
+    await denganTombol(document.getElementById('btnSimpanBudget'), async () => {
+        try {
+            const result = await request(`${apiUrl}?action=budget`, {
+                method: 'POST',
+                body: JSON.stringify({ budget_bulanan: budget }),
+            });
 
-        document.getElementById('budgetBulanan').blur();
-        applyResult(result);
-    } catch (error) {
-        console.error(error);
-        alert(error.message);
-    }
+            document.getElementById('budgetBulanan').blur();
+            applyResult(result);
+        } catch (error) {
+            console.error(error);
+            alert(error.message);
+        }
+    });
 }
 
 document.getElementById('formTransaksi').addEventListener('submit', submitTransaction);
@@ -325,5 +390,5 @@ document.getElementById('btnResetFilter').addEventListener('click', () => {
     renderFiltered();
 });
 
-document.getElementById('tanggal').valueAsDate = new Date();
+document.getElementById('tanggal').value = tanggalLokal();
 fetchTransactions();

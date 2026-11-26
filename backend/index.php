@@ -14,6 +14,11 @@ $saldoAwal = hitungSaldoAwal();
 $totalPemasukan = hitungTotal('pemasukan', $transactions);
 $totalPengeluaran = hitungTotal('pengeluaran', $transactions);
 $saldoAkhir = hitungSaldo($transactions);
+// Di Vercel API ada di /api.php; secara lokal (php -S -t backend) juga /api.php,
+// sedangkan lewat XAMPP (htdocs/keuangan_RPL) ada di /backend/api.php.
+$dasar = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+$endpoint = (getenv('VERCEL') !== false || $dasar === '/api' ? '' : $dasar) . '/api.php';
+$e = static fn(string $t): string => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -96,11 +101,11 @@ $saldoAkhir = hitungSaldo($transactions);
         </div>
 
         <h3>Endpoint utama</h3>
-        <code>GET /backend/api.php</code>
-        <code>POST /backend/api.php</code>
-        <code>PUT /backend/api.php?id={id}</code>
-        <code>DELETE /backend/api.php?id={id}</code>
-        <code>POST /backend/api.php?action=budget</code>
+        <code>GET <?= $e($endpoint); ?></code>
+        <code>POST <?= $e($endpoint); ?></code>
+        <code>PUT <?= $e($endpoint); ?>?id={id}</code>
+        <code>DELETE <?= $e($endpoint); ?>?id={id}</code>
+        <code>POST <?= $e($endpoint); ?>?action=budget</code>
 
         <p>Gunakan endpoint ini untuk dipanggil oleh frontend.</p>
     </div>
