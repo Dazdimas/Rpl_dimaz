@@ -194,6 +194,31 @@ th {
     height: 280px;
 }
 
+/* Pesan di tengah lubang doughnut saat belum ada pengeluaran. */
+.chart-kosong {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin: 0;
+    text-align: center;
+    color: #6b7280;
+    font-size: 14px;
+    pointer-events: none;
+}
+
+.chart-kosong[hidden] {
+    display: none;
+}
+
+.chart-kosong strong {
+    color: #374151;
+    font-size: 15px;
+}
+
 .filter-bar {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));

@@ -160,56 +160,86 @@ function renderTable(data) {
     });
 }
 
-function renderChart(data) {
+const WARNA_KATEGORI = ['#2563eb', '#dc2626', '#f59e0b', '#16a34a', '#9333ea', '#6b7280'];
+const WARNA_KOSONG = '#e5e7eb';
+
+/** Data grafik: proporsi pengeluaran per kategori, atau satu lingkaran abu-abu bila kosong. */
+function dataGrafik(data) {
     const totals = {};
 
     data
         .filter(item => item.jenis === 'pengeluaran')
         .forEach(item => {
             const kategori = item.kategori || 'Lain-lain';
-            totals[kategori] = (totals[kategori] || 0) + Number(item.nominal);
+            totals[kategori] = (totals[kategori] || 0) + (Number(item.nominal) || 0);
         });
 
-    const labels = Object.keys(totals);
-    const isEmpty = labels.length === 0;
-    document.getElementById('chartKosong').hidden = !isEmpty;
-    document.getElementById('chartPengeluaran').hidden = isEmpty;
+    const labels = Object.keys(totals).filter(nama => totals[nama] > 0);
+
+    if (labels.length === 0) {
+        return {
+            kosong: true,
+            labels: ['Belum ada pengeluaran'],
+            dataset: { data: [1], backgroundColor: [WARNA_KOSONG], hoverBackgroundColor: [WARNA_KOSONG], borderWidth: 0 },
+        };
+    }
+
+    return {
+        kosong: false,
+        labels,
+        dataset: {
+            data: labels.map(nama => totals[nama]),
+            backgroundColor: labels.map(nama => {
+                const index = state.kategori.indexOf(nama);
+                return index >= 0 ? WARNA_KATEGORI[index % WARNA_KATEGORI.length] : WARNA_KATEGORI[5];
+            }),
+            borderWidth: 2,
+        },
+    };
+}
+
+function renderChart(data) {
+    const kosongEl = document.getElementById('chartKosong');
+    const canvas = document.getElementById('chartPengeluaran');
 
     if (typeof Chart === 'undefined') {
         // Chart.js dari CDN gagal dimuat (diblokir/offline): beri tahu, jangan kanvas kosong.
-        const kosong = document.getElementById('chartKosong');
-        kosong.textContent = 'Grafik tidak dapat dimuat. Periksa koneksi lalu muat ulang halaman.';
-        kosong.hidden = false;
-        document.getElementById('chartPengeluaran').hidden = true;
+        kosongEl.innerHTML = '<strong>Grafik tidak dapat dimuat</strong><span>Periksa koneksi lalu muat ulang halaman.</span>';
+        kosongEl.hidden = false;
+        canvas.hidden = true;
         return;
     }
 
-    const colors = ['#2563eb', '#dc2626', '#f59e0b', '#16a34a', '#9333ea', '#6b7280'];
-    const dataset = {
-        data: Object.values(totals),
-        backgroundColor: labels.map(nama => colors[state.kategori.indexOf(nama) % colors.length] || colors[5]),
+    const grafik = dataGrafik(data);
+    kosongEl.hidden = !grafik.kosong;
+
+    // Saat kosong legenda & tooltip dimatikan agar pesan tepat di tengah lingkaran abu-abu.
+    const plugins = {
+        legend: { display: !grafik.kosong, position: 'bottom' },
+        tooltip: {
+            enabled: !grafik.kosong,
+            callbacks: {
+                label: context => `${context.label}: ${formatRupiah(context.parsed)}`,
+            },
+        },
     };
 
     if (chart) {
-        chart.data.labels = labels;
-        chart.data.datasets[0] = dataset;
+        chart.data.labels = grafik.labels;
+        chart.data.datasets[0] = grafik.dataset;
+        chart.options.plugins.legend = plugins.legend;
+        chart.options.plugins.tooltip = plugins.tooltip;
         chart.update();
         return;
     }
 
-    chart = new Chart(document.getElementById('chartPengeluaran'), {
-        type: 'pie',
-        data: { labels, datasets: [dataset] },
+    chart = new Chart(canvas, {
+        type: 'doughnut',
+        data: { labels: grafik.labels, datasets: [grafik.dataset] },
         options: {
             maintainAspectRatio: false,
-            plugins: {
-                legend: { position: 'bottom' },
-                tooltip: {
-                    callbacks: {
-                        label: context => `${context.label}: ${formatRupiah(context.parsed)}`,
-                    },
-                },
-            },
+            cutout: '68%',
+            plugins,
         },
     });
 }

@@ -94,9 +94,12 @@
             <div class="form-box">
                 <h2>Pengeluaran per Kategori</h2>
                 <div class="chart-wrap">
-                    <canvas id="chartPengeluaran"></canvas>
+                    <canvas id="chartPengeluaran" aria-label="Grafik pengeluaran per kategori" role="img"></canvas>
+                    <p id="chartKosong" class="chart-kosong" hidden>
+                        <strong>Belum ada pengeluaran</strong>
+                        <span>Rp 0</span>
+                    </p>
                 </div>
-                <p id="chartKosong" class="muted" hidden>Belum ada pengeluaran pada data yang ditampilkan.</p>
             </div>
         </section>
 
