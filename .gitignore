@@ -1,8 +1,27 @@
+# Rahasia & konfigurasi lokal
 .env
-backend/data_storage.json
-backend/data.json
+.env.*
+!.env.example
+.vercel/
+
+# Data & log runtime (dibuat otomatis saat aplikasi berjalan)
 storage/*
 !storage/.htaccess
+backend/data.json
+backend/data_storage.json
+*.log
+!docs/bukti/deploy/vercel_build.log
+
+# Hasil build
 dist/
+frontend/dist/
+node_modules/
+
+# Editor & sistem operasi
 .vscode/
 .idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini

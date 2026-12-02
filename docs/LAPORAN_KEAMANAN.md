@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Aplikasi** | Sistem Pencatat Keuangan Harian (PHP) |
-| **Branch / commit dasar** | `php-keuangan` / `b26ab75` |
+| **Branch / commit dasar** | `php-keuangan` / `b26ab75` (kini tersimpan sebagai tag `arsip/php-keuangan`) |
 | **Tanggal uji** | 5 November 2026 |
 | **Lingkungan** | Windows 11, PHP 8.2.12 (XAMPP), Microsoft Edge headless |
 | **Perubahan terkait** | [CHANGELOG.md](../CHANGELOG.md), versi 1.1.0 |

@@ -1,373 +1,137 @@
-# 💰 Sistem Informasi Pencatat Keuangan Harian
+# 💰 Pencatat Keuangan
 
-### Sistem Informasi Pencatat Keuangan Harian Berbasis Web
+Aplikasi web untuk mencatat pemasukan dan pengeluaran harian, memantau saldo, dan menjaga anggaran bulanan tetap terkendali, dalam satu halaman yang sederhana.
 
-## 🌐 Demo Online
+**🌐 Demo live: [keuangan-rpl.vercel.app](https://keuangan-rpl.vercel.app)**
 
-| | Link |
-|---|---|
-| **Aplikasi web** | **https://keuangan-rpl.vercel.app** |
-| Backend API (PHP) | https://keuangan-rpl-api.vercel.app · data JSON: https://keuangan-rpl-api.vercel.app/api.php |
+![Tampilan aplikasi Pencatat Keuangan](docs/tampilan_aplikasi.png)
 
-Di-deploy ke Vercel dari branch `main`: project `keuangan-rpl` (folder `frontend/`) dan `keuangan-rpl-api` (folder `backend/`, runtime `vercel-php`). Setiap push ke `main` otomatis men-deploy ulang. Bukti deploy (screenshot, log build, hasil test) ada di [`docs/bukti/deploy/`](docs/bukti/deploy/).
-
-> ℹ️ Demo online belum memiliki login dan datanya disimpan sementara (`/tmp` Vercel), sehingga transaksi bisa kembali kosong sewaktu-waktu. Jangan masukkan data keuangan asli.
-
-## 📌 Deskripsi
-
-**Sistem Informasi Pencatat Keuangan Harian** adalah aplikasi berbasis web yang dibuat untuk membantu pengguna mencatat dan memantau arus kas harian secara sederhana dan terorganisir. Aplikasi ini memungkinkan pengguna untuk mencatat pemasukan, pengeluaran, serta saldo yang tersisa berdasarkan transaksi yang telah dilakukan.
-
-Pengguna dapat menginput saldo awal, menambahkan transaksi, dan melihat ringkasan keuangan dalam satu tampilan. Data yang tercatat akan membantu pengguna memahami kondisi keuangan mereka dalam periode tertentu.
-
-## 📍 Status Implementasi
-
-Bagian kebutuhan di bawah menggambarkan rancangan sistem. Kode saat ini baru mencakup sebagian:
-
-| Fitur | Status |
-|---|---|
-| Tambah, edit, hapus, dan filter transaksi | ✅ Tersedia |
-| Ringkasan saldo, grafik pengeluaran, batas anggaran | ✅ Tersedia |
-| Saldo awal | ⚠️ Mulai dari Rp 0 (aplikasi dibuka dalam kondisi kosong), belum bisa diubah pengguna |
-| Login, peran Admin, tabel `users` | ❌ Belum ada |
-| Database MySQL | ❌ Belum dipakai. Data disimpan di `storage/data.json`, dan `backend/database.sql` hanya rancangan |
-
-> ⚠️ Karena belum ada login, demo online hanya untuk data contoh, dan instalasi lokal sebaiknya dijalankan **hanya di `localhost`**. Lihat [Laporan Keamanan](docs/LAPORAN_KEAMANAN.md).
-
-**Dokumen Pertemuan 8:** [Laporan Keamanan](docs/LAPORAN_KEAMANAN.md) · [Changelog](CHANGELOG.md) · [Log & Analisis Error](docs/LOG_DAN_ERROR.md) · [Verifikasi Akhir](docs/VERIFIKASI.md)
+> ℹ️ Demo online belum memiliki login, dan datanya disimpan sementara di server Vercel, sehingga bisa kembali kosong sewaktu-waktu. Jangan masukkan data keuangan asli.
 
 ---
 
-## 🎯 Tujuan
+## ✨ Fitur Utama
 
-Sistem ini dibuat dengan tujuan:
-
-- Mempermudah pengguna dalam mencatat pemasukan dan pengeluaran harian.
-- Menampilkan total pemasukan dan total pengeluaran secara otomatis.
-- Menghitung saldo akhir berdasarkan saldo awal dan transaksi yang telah ditambahkan.
-- Menyediakan riwayat transaksi agar pengguna dapat memantau kegiatan keuangannya.
-- Membantu proses pencatatan keuangan menjadi lebih terstruktur dan mudah dipahami.
-
----
-
-## 💡 Manfaat
-
-### 👤 Bagi Pengguna
-
-- Dapat mencatat pemasukan dan pengeluaran dengan lebih cepat.
-- Tidak perlu menghitung manual karena sistem menghitung saldo secara otomatis.
-- Dapat melihat ringkasan keuangan secara langsung.
-- Dapat memantau riwayat transaksi dengan lebih jelas.
-
-### 👨‍💼 Bagi Admin / Pengelola
-
-- Mempermudah pengelolaan data transaksi keuangan.
-- Mengurangi risiko kesalahan pencatatan manual.
-- Mempermudah analisis pemasukan dan pengeluaran.
-- Membantu dalam pengambilan keputusan keuangan secara lebih cepat.
-
----
-
-## 👥 Pengguna Sistem
-
-Sistem memiliki **2 jenis pengguna**:
-
-### 1. Pengguna
-
-Pengguna dapat:
-
-- Mengatur saldo awal.
-- Menambahkan transaksi pemasukan dan pengeluaran.
-- Melihat ringkasan saldo.
-- Melihat riwayat transaksi.
-
-### 2. Admin
-
-Admin dapat:
-
-- Mengelola data transaksi.
-- Melihat data pengguna dan semua catatan keuangan.
-- Mengawasi saldo serta catatan pemasukan dan pengeluaran.
-- Mengelola sistem secara keseluruhan.
-
----
-
-## ⚙️ Fitur Utama
-
-### 🔐 1. Pengaturan Saldo Awal
-
-Pengguna dapat memasukkan nominal saldo awal yang menjadi dasar perhitungan saldo akhir.
-
-### 💵 2. Pencatatan Transaksi
-
-Pengguna dapat menambahkan transaksi dengan data berikut:
-
-- Tanggal transaksi
-- Jenis transaksi (pemasukan/pengeluaran)
-- Keterangan
-- Nominal
-
-### 📊 3. Ringkasan Keuangan
-
-Sistem menampilkan:
-
-- Saldo awal
-- Total pemasukan
-- Total pengeluaran
-- Saldo akhir
-
-Perhitungan saldo dilakukan dengan rumus:
+- **Ringkasan keuangan otomatis**: saldo awal, total pemasukan, total pengeluaran, dan saldo akhir dihitung langsung dari transaksi.
+- **Kelola transaksi**: tambah, edit, dan hapus transaksi pemasukan/pengeluaran lengkap dengan tanggal, kategori, keterangan, dan nominal.
+- **Filter riwayat**: saring transaksi berdasarkan rentang tanggal dan kategori.
+- **Grafik pengeluaran per kategori**: grafik doughnut (Chart.js) yang langsung ter-update setiap ada transaksi.
+- **Batas anggaran bulanan**: progress bar dengan peringatan saat pengeluaran mendekati atau melewati batas.
+- **Mulai dari nol**: pengguna baru membuka aplikasi dalam kondisi kosong (semua Rp 0) dan mengisi datanya sendiri.
+- **Keamanan dasar**: validasi input di server, CORS berbasis daftar izin, Content Security Policy, dan log yang menyamarkan data keuangan. Rinciannya ada di [Laporan Keamanan](docs/LAPORAN_KEAMANAN.md).
 
 ```text
-Saldo akhir = Saldo awal + Total pemasukan - Total pengeluaran
+Saldo akhir = Saldo awal + Total pemasukan − Total pengeluaran
 ```
-
-### 🧾 4. Riwayat Transaksi
-
-Transaksi yang telah ditambahkan akan ditampilkan dalam tabel agar pengguna dapat memantau aktivitas keuangan.
-
----
-
-## 🔄 Alur Sistem
-
-```text
-Pengguna
-    ↓
-Login / Akses Aplikasi
-    ↓
-Input Saldo Awal
-    ↓
-Tambah Transaksi
-    ↓
-Pilih Jenis Transaksi
-    ↓
-Input Tanggal, Keterangan, Nominal
-    ↓
-Sistem Menghitung Saldo
-    ↓
-Lihat Ringkasan & Riwayat Transaksi
-```
-
----
-
-## 🗄️ Database
-
-> Rancangan, belum diimplementasikan. Lihat [Status Implementasi](#-status-implementasi).
-
-Database dibuat sederhana dengan beberapa tabel utama.
-
-### `users`
-
-```text
-id
-nama
-email
-password
-role
-```
-
-### `transaksi`
-
-```text
-id
-user_id
-tanggal
-jenis_transaksi
-keterangan
-nominal
-```
-
-### Relasi
-
-```text
-users
-  │
-  │ 1
-  │
-  │ *
-  ▼
-transaksi
-```
-
----
-
-## 🖥️ Halaman Sistem
-
-### 👤 Pengguna
-
-- Login
-- Dashboard
-- Form Saldo Awal
-- Form Transaksi
-- Ringkasan Keuangan
-- Riwayat Transaksi
-
-### 👨‍💼 Admin
-
-- Login Admin
-- Dashboard Admin
-- Manajemen Transaksi
-- Lihat Semua Data Keuangan
-- Kelola Data Pengguna
-
----
 
 ## 🛠️ Teknologi
 
-### Frontend
+| Bagian | Teknologi |
+|---|---|
+| Frontend | HTML5, CSS3, JavaScript (vanilla), [Chart.js](https://www.chartjs.org/) |
+| Backend | PHP 8 (REST API berbasis JSON, tanpa framework) |
+| Penyimpanan | File JSON (`storage/data.json`) dengan penulisan atomik |
+| Deployment | [Vercel](https://vercel.com) (frontend statis + runtime `vercel-php` untuk API) |
+| Pengujian | Test unit & integrasi PHP, pemindaian keamanan, smoke test |
 
-- **HTML5**
-- **CSS**
-- **JavaScript**
+## 🚀 Deployment
 
-### Backend
+Aplikasi di-deploy ke Vercel dari branch `main` sebagai dua project:
 
-- **PHP**
-- **API REST**
+| Project | Folder | URL |
+|---|---|---|
+| `keuangan-rpl` (frontend) | `frontend/` | https://keuangan-rpl.vercel.app |
+| `keuangan-rpl-api` (backend) | `backend/` | https://keuangan-rpl-api.vercel.app/api.php |
 
-### Database
+Setiap push ke `main` otomatis men-deploy ulang kedua project. Bukti deploy ada di [`docs/bukti/deploy/`](docs/bukti/deploy/).
 
-- **MySQL**
-
-### Tools
-
-- Git
-- GitHub
-- Visual Studio Code
-- Postman
-
----
-
-## 📋 Metode Pengembangan
-
-Project dikembangkan menggunakan konsep **Rekayasa Perangkat Lunak (RPL)** melalui beberapa tahapan:
-
-1. Analisis kebutuhan
-2. Perancangan sistem
-3. Perancangan database
-4. Perancangan UI
-5. Implementasi
-6. Pengujian
-7. Evaluasi
-
----
-
-## 🧪 Pengujian
-
-Pengujian dilakukan untuk memastikan fitur sistem berjalan sesuai dengan kebutuhan. Hasilnya tercatat di [Verifikasi Akhir](docs/VERIFIKASI.md).
-
-Fitur yang diuji meliputi:
-
-- Penambahan transaksi pemasukan
-- Penambahan transaksi pengeluaran
-- Perhitungan saldo otomatis
-- Tampilan ringkasan keuangan
-- Tampilan riwayat transaksi
-
----
-
-## 💻 Instalasi dan Deployment (Fresh Clone)
-
-**Prasyarat:** Git dan PHP 8.0 atau lebih baru dengan ekstensi `mbstring` (teruji pada PHP 8.2.12 dari XAMPP). Di Windows, pastikan folder PHP seperti `C:\xampp\php` ada di `PATH`. Composer, Node.js, dan MySQL tidak diperlukan.
-
-Perintah berikut sama untuk PowerShell, Git Bash, dan terminal Linux/macOS.
-
-### 1. Clone repository
-
-```bash
-git clone -b php-keuangan https://github.com/Dazdimas/Rpl_dimaz.git
-cd Rpl_dimaz
-```
-
-> Opsi `-b php-keuangan` wajib. Branch `main` di GitHub berisi versi Flask yang berbeda.
-
-### 2. Instalasi dependensi
-
-Backend hanya memakai PHP bawaan, jadi tidak ada paket yang perlu dipasang. Cukup periksa PHP-nya:
-
-```bash
-php -v
-php -r "echo extension_loaded('mbstring') ? 'mbstring OK' : 'mbstring TIDAK ADA', PHP_EOL;"
-```
-
-Chart.js dimuat dari CDN, sehingga grafik memerlukan koneksi internet. Tanpa internet, fitur lain tetap berjalan.
-
-### 3. Build aplikasi
-
-PHP dan JavaScript di project ini tidak dikompilasi. Build memeriksa sintaks, menjalankan seluruh test dan pemindaian keamanan, lalu merakit file runtime ke `dist/keuangan-demo`:
-
-```bash
-php scripts/build.php
-```
-
-Hasil yang diharapkan:
+## 📁 Struktur Proyek
 
 ```text
-ALL PASSED: 60/60 test lulus
-Ringkasan: 18 PASS, 0 FAIL, 1 OPEN (total 19)
-BUILD BERHASIL: 7 file di dist/keuangan-demo
+├── backend/              REST API PHP
+│   ├── api.php           Endpoint utama (GET/POST/PUT/DELETE)
+│   ├── config.php        Konfigurasi, validasi, penyimpanan, dan logging
+│   ├── api/              Entrypoint untuk runtime Vercel
+│   └── database.sql      Rancangan skema MySQL (belum dipakai)
+├── frontend/             Antarmuka web
+│   ├── index.html
+│   ├── assets/           app.js, style.css, config.js
+│   └── vercel-build.mjs  Menyuntikkan URL API saat build di Vercel
+├── tests/                Test unit, integrasi, dan pemindaian keamanan
+├── scripts/              Build paket demo dan smoke test
+├── storage/              Data & log runtime (tidak di-commit)
+└── docs/                 Laporan, bukti pengujian, video demo, dan presentasi
 ```
 
-`1 OPEN` adalah risiko yang sudah diketahui, yaitu login yang belum ada.
+## 💻 Menjalankan Secara Lokal
 
-### 4. Deploy dan jalankan paket demo
-
-Jalankan di dua terminal terpisah dari folder project:
+**Prasyarat:** Git dan PHP 8.0+ dengan ekstensi `mbstring` (teruji di PHP 8.2.12 dari XAMPP). Composer, Node.js, dan MySQL tidak diperlukan.
 
 ```bash
+git clone https://github.com/Dazdimas/Rpl_dimaz.git
+cd Rpl_dimaz
+
 # Terminal 1: backend
-php -S localhost:8000 -t dist/keuangan-demo/backend
-```
+php -S localhost:8000 -t backend
 
-```bash
 # Terminal 2: frontend
-php -S localhost:8080 -t dist/keuangan-demo/frontend
+php -S localhost:8080 -t frontend
 ```
 
-Buka **http://localhost:8080** di browser. Frontend memanggil API di `http://localhost:8000/api.php`, jadi backend harus memakai port 8000. Tekan `Ctrl+C` di tiap terminal untuk berhenti.
+Buka **http://localhost:8080**. Di Windows, cukup klik dua kali `jalankan_aplikasi.bat` untuk menjalankan keduanya sekaligus.
 
-### 5. Periksa hasil deploy
+> Frontend memanggil API di `http://localhost:8000/api.php`, jadi backend harus memakai port 8000. Untuk mengosongkan data lokal, hentikan backend lalu hapus `storage/data.json`.
 
-Di terminal ketiga:
+### Build, test, dan pemeriksaan
 
-```bash
-php scripts/smoke_test.php
-```
+| Keperluan | Perintah | Hasil yang diharapkan |
+|---|---|---|
+| Build lengkap (lint, test, scan, rakit `dist/`) | `php scripts/build.php` | `BUILD BERHASIL: 8 file di dist/keuangan-demo` |
+| Test unit & integrasi | `php tests/run_tests.php` | `ALL PASSED: 68/68 test lulus` |
+| Pemindaian keamanan | `php tests/security_scan.php` | `18 PASS, 0 FAIL, 1 OPEN` |
+| Smoke test (server harus berjalan) | `php scripts/smoke_test.php` | `SMOKE TEST PASS` |
 
-Hasil yang diharapkan adalah `SMOKE TEST PASS`.
-
-### Perintah lainnya
-
-| Keperluan | Perintah |
-|---|---|
-| Menjalankan test saja | `php tests/run_tests.php` |
-| Menjalankan pemindaian keamanan saja | `php tests/security_scan.php` |
-| Menjalankan dari kode sumber tanpa build | `php -S localhost:8000 -t backend` dan `php -S localhost:8080 -t frontend` |
-| Mengembalikan data demo ke awal | Hentikan backend, lalu hapus `dist/keuangan-demo/storage/data.json` |
-
-Build berikutnya tidak menimpa data demo yang sudah ada. Data dan log disimpan di folder `storage/` milik masing-masing lokasi dan tidak ikut di-commit.
+`1 OPEN` pada pemindaian keamanan adalah risiko yang sudah diketahui, yaitu fitur login yang belum ada.
 
 ### Konfigurasi (opsional)
 
-Aplikasi tidak memakai file `.env`. Pengaturan dibaca dari variabel lingkungan:
+Pengaturan dibaca dari environment variable. Contohnya ada di [`.env.example`](.env.example).
 
 | Variabel | Bawaan | Fungsi |
 |---|---|---|
-| `KEUANGAN_ALLOWED_ORIGINS` | `http://localhost:8080,http://127.0.0.1:8080` | Origin frontend yang diizinkan |
+| `KEUANGAN_ALLOWED_ORIGINS` | `http://localhost:8080,http://127.0.0.1:8080` | Origin frontend yang boleh memanggil API |
 | `KEUANGAN_DATA_FILE` | `storage/data.json` | Lokasi file data |
 | `KEUANGAN_LOG_FILE` | `storage/logs/app.log` | Lokasi file log |
+| `API_URL` (build frontend Vercel) | — | Alamat API yang dipakai frontend |
 
 ### Kendala umum
 
 | Gejala | Solusi |
 |---|---|
-| `php` tidak dikenali | Tambahkan folder PHP ke `PATH`, lalu buka ulang terminal |
-| `Failed to listen on localhost:8000` | Port terpakai. Hentikan program yang memakainya |
+| `php` tidak dikenali | Tambahkan folder PHP (mis. `C:\xampp\php`) ke `PATH`, lalu buka ulang terminal |
+| `Failed to listen on localhost:8000` | Port sedang dipakai program lain. Hentikan program tersebut |
 | `Gagal mengambil data dari backend` | Pastikan backend berjalan di port 8000 |
-| Grafik tidak muncul | Periksa koneksi internet (Chart.js dari CDN) |
+| Grafik tidak muncul | Periksa koneksi internet (Chart.js dimuat dari CDN) |
 | Error server dengan kode `ref` | Cari kode tersebut di `storage/logs/app.log`. Lihat [panduan error](docs/LOG_DAN_ERROR.md) |
 
----
+## 🗺️ Rencana Pengembangan
 
-## 🚧 Status Project
+- [ ] Login dan akun per pengguna (data terpisah untuk setiap pengguna)
+- [ ] Saldo awal yang bisa diatur pengguna
+- [ ] Penyimpanan permanen di database (rancangan ada di `backend/database.sql`)
+- [ ] Peran Admin untuk mengelola data
 
-**Status:** Dalam pengembangan
+## 📚 Dokumentasi
+
+- [Video demo](docs/bukti/demo_keuangan.mp4)
+- [Slide presentasi](docs/presentasi/presentasi.html)
+- [Changelog](CHANGELOG.md)
+- [Laporan Keamanan](docs/LAPORAN_KEAMANAN.md)
+- [Log & Analisis Error](docs/LOG_DAN_ERROR.md)
+- [Verifikasi Akhir](docs/VERIFIKASI.md)
+
+## 👤 Pembuat
+
+**Dimas Muzakki** · GitHub [@Dazdimas](https://github.com/Dazdimas)
+
+Proyek mata kuliah Rekayasa Perangkat Lunak (RPL), © 2026.
