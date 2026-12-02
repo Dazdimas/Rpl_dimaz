@@ -9,7 +9,7 @@ Aplikasi web untuk mencatat pemasukan dan pengeluaran harian, memantau saldo, da
 | **Frontend** | **https://keuangan-rpl.vercel.app** |
 | Backend API | https://keuangan-rpl-api.vercel.app |
 
-> ℹ️ Demo online belum memiliki login dan datanya disimpan sementara di server, sehingga bisa kembali kosong sewaktu-waktu. Jangan masukkan data keuangan asli.
+> ✅ Aplikasi sudah online di Vercel dan dapat langsung dicoba dalam **mode demo**. Data demo bersifat sementara, jadi gunakan data contoh, bukan data keuangan asli.
 
 ![Tampilan aplikasi Pencatat Keuangan](docs/tampilan_aplikasi.png)
 
@@ -64,7 +64,7 @@ Saldo akhir = Saldo awal + Total pemasukan − Total pengeluaran
 **Prasyarat:** Git dan PHP 8.0+ dengan ekstensi `mbstring`. Composer, Node.js, dan MySQL tidak diperlukan.
 
 ```bash
-git clone https://github.com/Dazdimas/Rpl_dimaz.git
+git clone -b utama https://github.com/Dazdimas/Rpl_dimaz.git
 cd Rpl_dimaz
 
 # Terminal 1: backend

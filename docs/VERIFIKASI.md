@@ -81,7 +81,7 @@ Skrip E2E memakai Puppeteer dan dijalankan di luar repo, jadi **tidak termasuk**
 
 ## 3. Checklist Verifikasi dari Awal
 
-> **Catatan (Desember 2026):** repositori sudah dirapikan. Seluruh kode PHP kini ada di branch `main`, dan branch lama (`php-keuangan`, `feat/pertemuan-8-keamanan`, dll.) dihapus serta disimpan sebagai tag `arsip/<nama-branch>`. Untuk mengulang verifikasi pada kode terbaru, cukup `git clone https://github.com/Dazdimas/Rpl_dimaz.git`. Perintah di bawah dibiarkan apa adanya sebagai catatan saat verifikasi dilakukan.
+> **Catatan (Desember 2026):** repositori sudah dirapikan. Seluruh kode PHP kini ada di branch `utama`, dan branch lama (`php-keuangan`, `feat/pertemuan-8-keamanan`, dll.) dihapus serta disimpan sebagai tag `arsip/<nama-branch>`. Untuk mengulang verifikasi pada kode terbaru, cukup `git clone -b utama https://github.com/Dazdimas/Rpl_dimaz.git`. Perintah di bawah dibiarkan apa adanya sebagai catatan saat verifikasi dilakukan.
 
 ### A. Fresh clone
 
