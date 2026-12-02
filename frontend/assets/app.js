@@ -69,13 +69,13 @@ async function denganTombol(button, aksi) {
 }
 
 function applyResult(result) {
-    state.transactions = result.data;
-    state.kategori = result.kategori;
-    state.budgetBulanan = result.budget_bulanan;
+    state.transactions = Array.isArray(result.data) ? result.data : [];
+    state.kategori = Array.isArray(result.kategori) ? result.kategori : [];
+    state.budgetBulanan = Number(result.budget_bulanan) || 0;
 
     renderKategoriOptions();
     document.getElementById('bannerSementara').hidden = !result.penyimpanan_sementara;
-    renderSummary(result.summary);
+    renderSummary(result.summary || {});
     renderFiltered();
     renderBudget();
 }
@@ -133,7 +133,10 @@ function renderTable(data) {
     tbody.innerHTML = '';
 
     if (data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="muted">Tidak ada transaksi yang cocok.</td></tr>';
+        const pesan = state.transactions.length === 0
+            ? 'Belum ada transaksi. Tambahkan transaksi pertama Anda lewat form di atas.'
+            : 'Tidak ada transaksi yang cocok.';
+        tbody.innerHTML = `<tr><td colspan="6" class="muted">${pesan}</td></tr>`;
         return;
     }
 
@@ -256,7 +259,7 @@ function formatRupiah(value) {
         style: 'currency',
         currency: 'IDR',
         minimumFractionDigits: 0,
-    }).format(value);
+    }).format(Number(value) || 0);
 }
 
 function escapeHtml(text) {

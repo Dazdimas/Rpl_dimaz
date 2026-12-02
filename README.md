@@ -11,7 +11,7 @@
 
 Di-deploy ke Vercel dari branch `main`: project `keuangan-rpl` (folder `frontend/`) dan `keuangan-rpl-api` (folder `backend/`, runtime `vercel-php`). Setiap push ke `main` otomatis men-deploy ulang. Bukti deploy (screenshot, log build, hasil test) ada di [`docs/bukti/deploy/`](docs/bukti/deploy/).
 
-> ℹ️ Demo online belum memiliki login dan datanya disimpan sementara (`/tmp` Vercel), sehingga transaksi bisa kembali ke data contoh sewaktu-waktu. Jangan masukkan data keuangan asli.
+> ℹ️ Demo online belum memiliki login dan datanya disimpan sementara (`/tmp` Vercel), sehingga transaksi bisa kembali kosong sewaktu-waktu. Jangan masukkan data keuangan asli.
 
 ## 📌 Deskripsi
 
@@ -27,7 +27,7 @@ Bagian kebutuhan di bawah menggambarkan rancangan sistem. Kode saat ini baru men
 |---|---|
 | Tambah, edit, hapus, dan filter transaksi | ✅ Tersedia |
 | Ringkasan saldo, grafik pengeluaran, batas anggaran | ✅ Tersedia |
-| Saldo awal | ⚠️ Nilai tetap Rp 5.000.000, belum bisa diubah pengguna |
+| Saldo awal | ⚠️ Mulai dari Rp 0 (aplikasi dibuka dalam kondisi kosong), belum bisa diubah pengguna |
 | Login, peran Admin, tabel `users` | ❌ Belum ada |
 | Database MySQL | ❌ Belum dipakai. Data disimpan di `storage/data.json`, dan `backend/database.sql` hanya rancangan |
 

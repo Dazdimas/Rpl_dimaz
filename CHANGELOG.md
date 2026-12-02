@@ -2,6 +2,13 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/). Berlaku untuk codebase PHP (branch `php-keuangan`).
 
+## [Unreleased]
+
+### Diubah
+
+- **Aplikasi dimulai dalam kondisi kosong**: data contoh (3 transaksi, batas anggaran Rp 3.000.000) dan saldo awal Rp 5.000.000 dihapus. Pengguna baru melihat saldo awal, pemasukan, pengeluaran, dan saldo akhir Rp 0 serta riwayat transaksi kosong. Seed transaksi di `database.sql` juga dihapus; tabel dan kategori tetap dipertahankan.
+- Tabel kosong menampilkan ajakan menambah transaksi pertama, dan angka ringkasan tidak pernah tampil sebagai `NaN`.
+
 ## [1.1.0] - 2026-11-05 - Pengerasan Keamanan (Pertemuan 8)
 
 ### Keamanan

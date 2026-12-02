@@ -71,9 +71,9 @@ $contoh = [
 uji('hitungTotal menjumlahkan pemasukan', fn() => sama(1500, hitungTotal('pemasukan', $contoh)));
 uji('hitungTotal menjumlahkan pengeluaran', fn() => sama(300, hitungTotal('pengeluaran', $contoh)));
 uji('hitungTotal data kosong = 0', fn() => sama(0, hitungTotal('pemasukan', [])));
-uji('hitungSaldo = saldo awal + masuk - keluar', fn() => sama(5001200, hitungSaldo($contoh)));
+uji('hitungSaldo = saldo awal + masuk - keluar', fn() => sama(1200, hitungSaldo($contoh)));
 uji('buatRingkasan memuat keempat angka', fn() => sama(
-    ['saldo_awal' => 5000000, 'total_pemasukan' => 1500, 'total_pengeluaran' => 300, 'saldo_akhir' => 5001200],
+    ['saldo_awal' => 0, 'total_pemasukan' => 1500, 'total_pengeluaran' => 300, 'saldo_akhir' => 1200],
     buatRingkasan($contoh)
 ));
 
@@ -136,9 +136,9 @@ uji('baris baru tidak bisa memalsukan log', function () use ($logFile) {
 });
 
 echo "\n== Unit: penyimpanan ==\n";
-uji('file data dibuat otomatis berisi data contoh', function () use ($dataFile) {
+uji('file data dibuat otomatis dalam kondisi kosong', function () use ($dataFile) {
     buangDataUji($dataFile);
-    sama(3, count(bacaData()['transactions']));
+    sama(['budget_bulanan' => 0, 'transactions' => []], bacaData());
     benar(is_file($dataFile), 'file data tidak dibuat');
 });
 uji('simpan lalu baca menghasilkan data yang sama', function () use ($dataFile) {
@@ -196,16 +196,17 @@ $frontend = ['Origin' => 'http://localhost:8080'];
 uji('GET mengembalikan data, kategori, dan ringkasan', function () use ($api) {
     $r = http('GET', $api);
     sama(200, $r['status']);
-    sama(3, count($r['json']['data']));
+    sama(0, count($r['json']['data']));
     sama(KATEGORI, $r['json']['kategori']);
-    sama(7150000, $r['json']['summary']['saldo_akhir']);
+    sama(0, $r['json']['budget_bulanan']);
+    sama(['saldo_awal' => 0, 'total_pemasukan' => 0, 'total_pengeluaran' => 0, 'saldo_akhir' => 0], $r['json']['summary']);
 });
 uji('POST menambah transaksi dengan id baru', function () use ($api, &$idBaru) {
     $r = kirimJson('POST', $api, transaksiValid());
     sama(200, $r['status']);
     $idBaru = end($r['json']['data'])['id'];
-    sama(4, $idBaru);
-    sama(875000, $r['json']['summary']['total_pengeluaran']);
+    sama(1, $idBaru);
+    sama(25000, $r['json']['summary']['total_pengeluaran']);
 });
 uji('PUT mengubah transaksi', function () use ($api, &$idBaru) {
     $r = kirimJson('PUT', "$api?id=$idBaru", transaksiValid(['nominal' => 30000]));
@@ -215,7 +216,7 @@ uji('PUT mengubah transaksi', function () use ($api, &$idBaru) {
 uji('DELETE menghapus transaksi', function () use ($api, &$idBaru) {
     $r = http('DELETE', "$api?id=$idBaru");
     sama(200, $r['status']);
-    sama(3, count($r['json']['data']));
+    sama(0, count($r['json']['data']));
 });
 uji('PUT id tidak ada -> 404', fn() => sama(404, kirimJson('PUT', "$api?id=999", transaksiValid())['status']));
 uji('DELETE id tidak ada -> 404', fn() => sama(404, http('DELETE', "$api?id=999")['status']));

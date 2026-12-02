@@ -30,9 +30,9 @@ CREATE TABLE IF NOT EXISTS `transaksi` (
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Data Awal (Seed Data)
+-- Data Awal: saldo awal 0, tanpa transaksi contoh (pengguna mengisi sendiri)
 INSERT INTO `pengaturan` (`kunci`, `nilai`, `keterangan`) VALUES
-('saldo_awal', '5000000', 'Saldo awal kas keuangan')
+('saldo_awal', '0', 'Saldo awal kas keuangan')
 ON DUPLICATE KEY UPDATE `nilai` = `nilai`;
 
 INSERT INTO `kategori` (`nama`, `jenis`) VALUES
@@ -46,9 +46,3 @@ INSERT INTO `kategori` (`nama`, `jenis`) VALUES
 ('Lain-lain', 'pengeluaran')
 ON DUPLICATE KEY UPDATE `nama` = `nama`;
 
-INSERT INTO `transaksi` (`tanggal`, `jenis`, `kategori`, `keterangan`, `nominal`) VALUES
-(CURDATE(), 'pemasukan', 'Gaji Pokok', 'Gaji bulan ini', 2500000),
-(CURDATE(), 'pengeluaran', 'Kebutuhan Rumah', 'Belanja kebutuhan rumah tangga', 850000),
-(DATE_SUB(CURDATE(), INTERVAL 1 DAY), 'pemasukan', 'Bonus & Usaha', 'Pendapatan usaha sampingan', 500000),
-(DATE_SUB(CURDATE(), INTERVAL 2 DAY), 'pengeluaran', 'Makanan & Minuman', 'Makan siang dan persediaan dapur', 350000)
-ON DUPLICATE KEY UPDATE `keterangan` = `keterangan`;

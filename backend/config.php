@@ -123,36 +123,12 @@ function catatLog(string $level, string $event, array $konteks = []): void
     }
 }
 
+/** Kondisi awal pengguna baru: benar-benar kosong, pengguna mengisi datanya sendiri. */
 function dataAwal(): array
 {
     return [
-        'budget_bulanan' => 3000000,
-        'transactions' => [
-            [
-                'id' => 1,
-                'tanggal' => '2026-09-28',
-                'jenis' => 'pemasukan',
-                'kategori' => 'Gaji',
-                'keterangan' => 'Gaji bulan ini',
-                'nominal' => 2500000,
-            ],
-            [
-                'id' => 2,
-                'tanggal' => '2026-09-28',
-                'jenis' => 'pengeluaran',
-                'kategori' => 'Tagihan',
-                'keterangan' => 'Belanja kebutuhan rumah',
-                'nominal' => 850000,
-            ],
-            [
-                'id' => 3,
-                'tanggal' => '2026-09-27',
-                'jenis' => 'pemasukan',
-                'kategori' => 'Lain-lain',
-                'keterangan' => 'Pendapatan tambahan',
-                'nominal' => 500000,
-            ],
-        ],
+        'budget_bulanan' => 0,
+        'transactions' => [],
     ];
 }
 
@@ -289,7 +265,7 @@ function validasiBudget(array $input): int
 
 function hitungSaldoAwal(): int
 {
-    return 5000000;
+    return 0;
 }
 
 function hitungTotal(string $jenis, array $data): int
