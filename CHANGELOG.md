@@ -4,6 +4,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/). Berla
 
 ## [Unreleased]
 
+### Diperbaiki
+
+- ID transaksi yang dihapus tidak lagi dipakai ulang oleh transaksi baru, sehingga tab yang masih menampilkan data lama tidak bisa mengedit/menghapus transaksi yang salah.
+- Nominal seperti `025000` atau `1e3` yang lolos validasi browser kini dikirim sebagai angka (sebelumnya ditolak server).
+- Keterangan yang hanya berisi spasi dan batas anggaran tidak valid ditolak di frontend dengan pesan yang jelas.
+- Saat backend tidak bisa dihubungi, tabel dan grafik menampilkan status, bukan area kosong.
+- File data tanpa `budget_bulanan` tidak lagi menyebabkan error 500.
+
 ### Diubah
 
 - **Aplikasi dimulai dalam kondisi kosong**: data contoh (3 transaksi, batas anggaran Rp 3.000.000) dan saldo awal Rp 5.000.000 dihapus. Pengguna baru melihat saldo awal, pemasukan, pengeluaran, dan saldo akhir Rp 0 serta riwayat transaksi kosong. Seed transaksi di `database.sql` juga dihapus; tabel dan kategori tetap dipertahankan.

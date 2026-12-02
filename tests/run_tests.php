@@ -218,6 +218,15 @@ uji('DELETE menghapus transaksi', function () use ($api, &$idBaru) {
     sama(200, $r['status']);
     sama(0, count($r['json']['data']));
 });
+uji('ID transaksi yang dihapus tidak dipakai ulang', function () use ($api) {
+    $r = kirimJson('POST', $api, transaksiValid());
+    $idHapus = end($r['json']['data'])['id'];
+    http('DELETE', "$api?id=$idHapus");
+    $r = kirimJson('POST', $api, transaksiValid());
+    $idBaru = end($r['json']['data'])['id'];
+    benar($idBaru > $idHapus, "ID $idHapus dipakai ulang");
+    http('DELETE', "$api?id=$idBaru");
+});
 uji('PUT id tidak ada -> 404', fn() => sama(404, kirimJson('PUT', "$api?id=999", transaksiValid())['status']));
 uji('DELETE id tidak ada -> 404', fn() => sama(404, http('DELETE', "$api?id=999")['status']));
 uji('POST budget menyimpan batas anggaran', function () use ($api) {

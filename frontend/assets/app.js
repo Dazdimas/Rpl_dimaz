@@ -80,11 +80,21 @@ function applyResult(result) {
     renderBudget();
 }
 
+let dataPernahDimuat = false;
+
 async function fetchTransactions() {
     try {
         applyResult(await request(apiUrl));
+        dataPernahDimuat = true;
     } catch (error) {
         console.error(error);
+        if (!dataPernahDimuat) {
+            // Tanpa ini tabel dan grafik tetap kosong putih saat backend tidak bisa dihubungi.
+            document.getElementById('tableBody').innerHTML =
+                '<tr><td colspan="6" class="muted">Data gagal dimuat dari server. Muat ulang halaman untuk mencoba lagi.</td></tr>';
+            renderChart([]);
+            renderBudget();
+        }
         alert(`Gagal mengambil data dari backend. ${error.message}`);
     }
 }
@@ -349,6 +359,24 @@ async function submitTransaction(event) {
     event.preventDefault();
 
     const payload = Object.fromEntries(new FormData(event.target).entries());
+
+    // Input number bisa bernilai "025000" atau "1e3" (lolos validasi browser) yang ditolak
+    // server; kirim sebagai angka agar yang tersimpan sesuai yang dimaksud pengguna.
+    payload.nominal = Number(payload.nominal);
+    if (!Number.isSafeInteger(payload.nominal) || payload.nominal < 1) {
+        alert('Nominal harus bilangan bulat lebih dari 0.');
+        document.getElementById('nominal').focus();
+        return;
+    }
+
+    // Atribut required masih menerima keterangan berisi spasi saja.
+    payload.keterangan = String(payload.keterangan || '').trim();
+    if (payload.keterangan === '') {
+        alert('Keterangan tidak boleh kosong.');
+        document.getElementById('keterangan').focus();
+        return;
+    }
+
     const isEdit = state.editId !== null;
     const url = isEdit ? `${apiUrl}?id=${state.editId}` : apiUrl;
 
@@ -380,6 +408,10 @@ async function submitBudget(event) {
     event.preventDefault();
 
     const budget = Number(document.getElementById('budgetBulanan').value);
+    if (!Number.isSafeInteger(budget) || budget < 0) {
+        alert('Batas anggaran harus bilangan bulat 0 atau lebih.');
+        return;
+    }
 
     await denganTombol(document.getElementById('btnSimpanBudget'), async () => {
         try {

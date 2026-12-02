@@ -21,10 +21,22 @@ function kirimSemua(array $db, string $message = ''): void
         'message' => $message,
         'data' => $db['transactions'],
         'kategori' => KATEGORI,
-        'budget_bulanan' => (int) $db['budget_bulanan'],
+        'budget_bulanan' => (int) ($db['budget_bulanan'] ?? 0),
         'summary' => buatRingkasan($db['transactions']),
         'penyimpanan_sementara' => penyimpananSementara(),
     ]);
+}
+
+/**
+ * ID baru selalu lebih besar dari ID mana pun yang pernah dipakai, termasuk yang sudah dihapus.
+ * Tanpa ini, menghapus transaksi terbaru lalu menambah transaksi lain memakai ulang ID-nya,
+ * sehingga tab lain yang masih menampilkan transaksi lama bisa mengedit/menghapus transaksi yang salah.
+ */
+function idBaru(array $db): int
+{
+    $ids = array_column($db['transactions'], 'id');
+
+    return max($ids ? max($ids) : 0, (int) ($db['id_terakhir'] ?? 0)) + 1;
 }
 
 function bacaInput(): array
@@ -122,8 +134,8 @@ if ($method === 'POST' && $action !== '') {
 
 // POST api.php  -> tambah transaksi
 if ($method === 'POST') {
-    $ids = array_column($db['transactions'], 'id');
-    $newItem = ['id' => $ids ? max($ids) + 1 : 1] + validasiAtauTolak('validasiTransaksi', bacaInput());
+    $newItem = ['id' => idBaru($db)] + validasiAtauTolak('validasiTransaksi', bacaInput());
+    $db['id_terakhir'] = $newItem['id'];
 
     $db['transactions'][] = $newItem;
     simpanData($db);
