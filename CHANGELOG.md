@@ -8,6 +8,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/). Berla
 
 - **Aplikasi dimulai dalam kondisi kosong**: data contoh (3 transaksi, batas anggaran Rp 3.000.000) dan saldo awal Rp 5.000.000 dihapus. Pengguna baru melihat saldo awal, pemasukan, pengeluaran, dan saldo akhir Rp 0 serta riwayat transaksi kosong. Seed transaksi di `database.sql` juga dihapus; tabel dan kategori tetap dipertahankan.
 - **Grafik "Pengeluaran per Kategori" tidak lagi kosong putih**: saat belum ada pengeluaran, grafik doughnut menampilkan lingkaran abu-abu dengan tulisan "Belum ada pengeluaran / Rp 0" di tengahnya, dan langsung berganti ke proporsi kategori begitu ada transaksi pengeluaran.
+- **Tampilan diperbarui**: subjudul di bawah judul, latar halaman abu-abu lembut (`#f1f5f9`), kartu ringkasan dengan ikon SVG dan badge warna, footer hak cipta, serta badge "By Dimas Muzakki" di pojok kanan bawah yang tidak menghalangi klik.
 - Tabel kosong menampilkan ajakan menambah transaksi pertama, dan angka ringkasan tidak pernah tampil sebagai `NaN`.
 
 ## [1.1.0] - 2026-11-05 - Pengerasan Keamanan (Pertemuan 8)
