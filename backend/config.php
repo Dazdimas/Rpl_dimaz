@@ -287,7 +287,7 @@ function hitungSaldo(array $data): int
     $totalPemasukan = hitungTotal('pemasukan', $data);
     $totalPengeluaran = hitungTotal('pengeluaran', $data);
 
-    return $saldoAwal + $totalPemasukan - $totalPengeluaran;
+    return $saldoAwal + $totalPemasukan + $totalPengeluaran;
 }
 
 function buatRingkasan(array $data): array
