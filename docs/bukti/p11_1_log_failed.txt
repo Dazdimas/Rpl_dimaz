@@ -1,0 +1,252 @@
+$ git log -1 --oneline
+cb094c6 fix: sederhanakan perhitungan saldo akhir
+$ php tests/unit_tests.php
+
+== validasiBilangan ==
+[PASS] UT-001 batas bawah diterima
+[PASS] UT-002 batas atas diterima
+[PASS] UT-003 di bawah batas ditolak
+[PASS] UT-004 di atas batas ditolak
+[PASS] UT-005 string angka diterima
+[PASS] UT-006 angka berawalan nol ditolak
+[PASS] UT-007 angka diikuti huruf ditolak
+[PASS] UT-008 notasi eksponen ditolak
+[PASS] UT-009 float ditolak
+[PASS] UT-010 string desimal ditolak
+[PASS] UT-011 boolean true ditolak
+[PASS] UT-012 boolean false ditolak
+[PASS] UT-013 null ditolak
+[PASS] UT-014 array ditolak
+[PASS] UT-015 string kosong ditolak
+[PASS] UT-016 negatif dalam rentang diterima
+[PASS] UT-017 negatif di luar rentang ditolak
+[PASS] UT-018 nol pada rentang nol diterima
+[PASS] UT-019 string nol diterima
+[PASS] UT-020 PHP_INT_MAX ditolak
+[PASS] UT-021 NOMINAL_MAKS diterima
+[PASS] UT-022 NOMINAL_MAKS + 1 ditolak
+[PASS] UT-023 string NOMINAL_MAKS diterima
+[PASS] UT-024 string 13 digit ditolak
+[PASS] UT-025 teks huruf ditolak
+[PASS] UT-026 heksadesimal ditolak
+[PASS] UT-027 nominal umum diterima
+[PASS] UT-028 string nominal umum diterima
+[PASS] UT-029 float bulat 5.0 ditolak
+[PASS] UT-030 nilai tengah rentang diterima
+
+== validasiTransaksi: input valid diterima ==
+[PASS] UT-031 transaksi pengeluaran standar
+[PASS] UT-032 transaksi pemasukan
+[PASS] UT-033 kategori Makanan
+[PASS] UT-034 kategori Transportasi
+[PASS] UT-035 kategori Tagihan
+[PASS] UT-036 kategori Hiburan
+[PASS] UT-037 kategori Gaji
+[PASS] UT-038 kategori Lain-lain
+[PASS] UT-039 tanggal kabisat 2024-02-29
+[PASS] UT-040 tanggal akhir tahun 2026-12-31
+[PASS] UT-041 tanggal awal tahun 2026-01-01
+[PASS] UT-042 nominal minimum 1
+[PASS] UT-043 nominal maksimum
+[PASS] UT-044 nominal berupa string angka
+[PASS] UT-045 keterangan tepat 255 karakter
+[PASS] UT-046 keterangan 255 karakter multibyte
+[PASS] UT-047 keterangan kosong
+[PASS] UT-048 keterangan tidak dikirim
+[PASS] UT-049 keterangan berisi emoji
+[PASS] UT-050 keterangan berisi HTML disimpan sebagai teks
+
+== validasiTransaksi: input tidak valid ditolak ==
+[PASS] UT-051 tanggal tidak dikirim
+[PASS] UT-052 tanggal null
+[PASS] UT-053 tanggal kosong
+[PASS] UT-054 bulan 13
+[PASS] UT-055 bulan 00
+[PASS] UT-056 tanggal 30 Februari
+[PASS] UT-057 29 Februari bukan tahun kabisat
+[PASS] UT-058 tanggal 31 April
+[PASS] UT-059 tahun dua digit
+[PASS] UT-060 pemisah garis miring
+[PASS] UT-061 format DD-MM-YYYY
+[PASS] UT-062 hari satu digit
+[PASS] UT-063 tanggal dengan spasi di akhir
+[PASS] UT-064 tanggal dengan baris baru
+[PASS] UT-065 tanggal berupa angka
+[PASS] UT-066 tanggal berupa array
+[PASS] UT-067 tanggal berupa huruf
+[PASS] UT-068 jenis tidak dikirim
+[PASS] UT-069 jenis huruf kapital
+[PASS] UT-070 jenis bahasa Inggris
+[PASS] UT-071 jenis kosong
+[PASS] UT-072 jenis berupa angka
+[PASS] UT-073 jenis null
+[PASS] UT-074 jenis dengan spasi
+[PASS] UT-075 kategori tidak dikirim
+[PASS] UT-076 kategori huruf kecil
+[PASS] UT-077 kategori tidak terdaftar
+[PASS] UT-078 kategori kosong
+[PASS] UT-079 kategori dengan spasi
+[PASS] UT-080 kategori berupa angka
+[PASS] UT-081 kategori berupa array
+[PASS] UT-082 keterangan 256 karakter
+[PASS] UT-083 keterangan 256 karakter multibyte
+[PASS] UT-084 keterangan berupa array
+[PASS] UT-085 keterangan berupa angka
+[PASS] UT-086 keterangan UTF-8 rusak
+[PASS] UT-087 keterangan boolean
+[PASS] UT-088 nominal tidak dikirim
+[PASS] UT-089 nominal nol
+[PASS] UT-090 nominal negatif
+[PASS] UT-091 nominal melebihi batas
+[PASS] UT-092 nominal desimal
+[PASS] UT-093 nominal string desimal
+[PASS] UT-094 nominal huruf
+[PASS] UT-095 nominal string kosong
+[PASS] UT-096 nominal null
+[PASS] UT-097 nominal boolean
+[PASS] UT-098 nominal angka diikuti huruf
+[PASS] UT-099 nominal notasi eksponen
+[PASS] UT-100 nominal PHP_INT_MAX
+
+== validasiTransaksi: normalisasi hasil ==
+[PASS] UT-101 keterangan di-trim
+[PASS] UT-102 keterangan kosong menjadi "Transaksi baru"
+[PASS] UT-103 keterangan spasi saja menjadi "Transaksi baru"
+[PASS] UT-104 keterangan tidak dikirim menjadi "Transaksi baru"
+[PASS] UT-105 nominal string diubah menjadi integer
+[PASS] UT-106 hasil hanya berisi lima field
+[PASS] UT-107 field id dari klien dibuang
+[PASS] UT-108 field asing dari klien dibuang
+[PASS] UT-109 tanggal disimpan apa adanya
+[PASS] UT-110 tab dan baris baru di keterangan di-trim
+
+== validasiBudget ==
+[PASS] UT-111 budget nol diterima
+[PASS] UT-112 budget 1 diterima
+[PASS] UT-113 budget umum diterima
+[PASS] UT-114 budget maksimum diterima
+[PASS] UT-115 budget string angka diterima
+[PASS] UT-116 budget string nol diterima
+[PASS] UT-117 budget negatif ditolak
+[PASS] UT-118 budget melebihi batas ditolak
+[PASS] UT-119 budget desimal ditolak
+[PASS] UT-120 budget huruf ditolak
+[PASS] UT-121 budget string kosong ditolak
+[PASS] UT-122 budget null ditolak
+[PASS] UT-123 budget boolean ditolak
+[PASS] UT-124 budget notasi eksponen ditolak
+[PASS] UT-125 budget angka diikuti huruf ditolak
+[PASS] UT-126 budget array ditolak
+[PASS] UT-127 budget string negatif ditolak
+[PASS] UT-128 budget PHP_INT_MAX ditolak
+[PASS] UT-129 budget string "1.0" ditolak
+[PASS] UT-130 budget tidak dikirim ditolak
+
+== hitungTotal ==
+[PASS] UT-131 data kosong: total pemasukan 0
+[PASS] UT-132 data kosong: total pengeluaran 0
+[PASS] UT-133 satu pemasukan dijumlahkan
+[PASS] UT-134 pemasukan tidak masuk total pengeluaran
+[PASS] UT-135 data campuran: total pemasukan
+[PASS] UT-136 data campuran: total pengeluaran
+[PASS] UT-137 jenis tidak dikenal diabaikan
+[PASS] UT-138 nominal string dihitung sebagai angka
+[PASS] UT-139 100 transaksi dijumlahkan
+[PASS] UT-140 dua nominal maksimum dijumlahkan
+[PASS] UT-141 tiga pengeluaran dijumlahkan
+[PASS] UT-142 jenis peka huruf besar-kecil
+[PASS] UT-143 hasil bertipe integer
+[PASS] UT-144 urutan data tidak memengaruhi total
+[PASS] UT-145 lima item: total pengeluaran
+[PASS] UT-146 lima item: total pemasukan
+[PASS] UT-147 nominal 1 dihitung
+[PASS] UT-148 satu pengeluaran maksimum
+[PASS] UT-149 field tambahan tidak memengaruhi total
+[PASS] UT-150 jenis kosong tidak cocok dengan apa pun
+
+== hitungSaldo ==
+[PASS] UT-151 data kosong: saldo 0
+[PASS] UT-152 hanya pemasukan
+[FAIL] UT-153 hanya pengeluaran menghasilkan saldo negatif
+         harap -17000, nyata 17000
+[FAIL] UT-154 skenario demo: gaji dikurangi makan dan transport
+         harap 4930000, nyata 5070000
+[FAIL] UT-155 pemasukan sama dengan pengeluaran: saldo 0
+         harap 0, nyata 160000
+[FAIL] UT-156 banyak transaksi campuran
+         harap 625500, nyata 958500
+[FAIL] UT-157 maksimum dikurangi maksimum
+         harap 0, nyata 1999999999998
+[PASS] UT-158 pemasukan maksimum
+[FAIL] UT-159 pengeluaran maksimum
+         harap -999999999999, nyata 999999999999
+[FAIL] UT-160 saldo = pemasukan - pengeluaran
+         harap 625500, nyata 958500
+[PASS] UT-161 menambah pemasukan menaikkan saldo
+[FAIL] UT-162 menambah pengeluaran menurunkan saldo
+         harap 957500, nyata 959500
+[PASS] UT-163 jenis tidak dikenal tidak mengubah saldo
+[PASS] UT-164 hasil bertipe integer
+[PASS] UT-165 urutan data tidak memengaruhi saldo
+
+== buatRingkasan ==
+[PASS] UT-166 berisi empat kunci ringkasan
+[PASS] UT-167 data kosong: semua nilai 0
+[PASS] UT-168 saldo awal bawaan Rp 0
+[PASS] UT-169 total pemasukan benar
+[PASS] UT-170 total pengeluaran benar
+[FAIL] UT-171 saldo akhir = awal + pemasukan - pengeluaran
+         harap 4930000, nyata 5070000
+[FAIL] UT-172 saldo akhir bisa negatif
+         harap -17000, nyata 37000
+[PASS] UT-173 semua nilai bertipe integer
+[PASS] UT-174 saldo akhir sama dengan hitungSaldo
+[PASS] UT-175 ringkasan data awal pengguna baru bernilai 0
+
+== sanitasiLog ==
+[PASS] UT-176 password disensor
+[PASS] UT-177 token disensor
+[PASS] UT-178 api_key disensor
+[PASS] UT-179 header Authorization disensor
+[PASS] UT-180 nominal disamarkan
+[PASS] UT-181 keterangan disamarkan
+[PASS] UT-182 budget_bulanan disamarkan
+[PASS] UT-183 id transaksi tetap dicatat
+[PASS] UT-184 array bersarang ikut disanitasi
+[PASS] UT-185 email di dalam nilai disamarkan
+
+== sanitasiTeksLog ==
+[PASS] UT-186 alamat email disamarkan
+[PASS] UT-187 password=... disensor
+[PASS] UT-188 token: ... disensor
+[PASS] UT-189 path Windows disamarkan
+[PASS] UT-190 path Linux disamarkan
+[PASS] UT-191 path folder aplikasi diganti <app>
+[PASS] UT-192 teks panjang dipotong 200 karakter
+[PASS] UT-193 teks multibyte dipotong 200 karakter
+[PASS] UT-194 teks biasa tidak diubah
+[PASS] UT-195 UTF-8 rusak dibersihkan
+
+== Konfigurasi & data awal ==
+[PASS] UT-196 data awal kosong (budget 0, tanpa transaksi)
+[PASS] UT-197 enam kategori bawaan
+[PASS] UT-198 saldo awal bawaan 0
+[PASS] UT-199 origin bawaan hanya localhost:8080
+[PASS] UT-200 daftar origin dari env di-trim dan entri kosong dibuang
+
+============================================================
+TOTAL: 200 UT | PASSED: 190 | FAILED: 10
+============================================================
+Daftar UT yang gagal:
+  - UT-153 [hitungSaldo] hanya pengeluaran menghasilkan saldo negatif
+  - UT-154 [hitungSaldo] skenario demo: gaji dikurangi makan dan transport
+  - UT-155 [hitungSaldo] pemasukan sama dengan pengeluaran: saldo 0
+  - UT-156 [hitungSaldo] banyak transaksi campuran
+  - UT-157 [hitungSaldo] maksimum dikurangi maksimum
+  - UT-159 [hitungSaldo] pengeluaran maksimum
+  - UT-160 [hitungSaldo] saldo = pemasukan - pengeluaran
+  - UT-162 [hitungSaldo] menambah pengeluaran menurunkan saldo
+  - UT-171 [buatRingkasan] saldo akhir = awal + pemasukan - pengeluaran
+  - UT-172 [buatRingkasan] saldo akhir bisa negatif
+STATUS: FAILED
+(exit code 1)
