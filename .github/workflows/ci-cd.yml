@@ -1,0 +1,89 @@
+name: CI/CD
+
+# Setiap push ke v1.0_dev atau V1.1 menjalankan 200 Unit Test.
+# Jika ada UT yang gagal, job test merah dan job deploy tidak dijalankan.
+# Jika semua lulus, aplikasi di-deploy ke Vercel (production).
+on:
+  push:
+    branches: [v1.0_dev, V1.1]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: 200 Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Siapkan PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring
+          coverage: none
+
+      - name: Lint backend
+        run: for f in backend/api.php backend/config.php backend/index.php; do php -l "$f"; done
+
+      - name: Jalankan 200 Unit Tests
+        run: php tests/unit_tests.php
+
+  build:
+    name: Build
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Siapkan PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring
+          coverage: none
+
+      - name: Build (lint, test integrasi, pindai keamanan, rakit paket)
+        run: php scripts/build.php
+
+  deploy:
+    name: Deploy ke Vercel
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: team_L2y7az2LAl5vfhx2RLSBWuiI
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Periksa token Vercel
+        id: token
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::warning::Secret VERCEL_TOKEN belum diatur, deploy otomatis dilewati."
+            echo "ada=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ada=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Pasang Vercel CLI
+        if: steps.token.outputs.ada == 'true'
+        run: npm install --global vercel@latest
+
+      - name: Deploy backend (keuangan-rpl-api)
+        if: steps.token.outputs.ada == 'true'
+        env:
+          VERCEL_PROJECT_ID: prj_ZIhMim7ScWmRVUPLICsMvKd3OyWE
+        run: vercel deploy --prod --yes --token="$VERCEL_TOKEN"
+
+      - name: Deploy frontend (keuangan-rpl)
+        if: steps.token.outputs.ada == 'true'
+        env:
+          VERCEL_PROJECT_ID: prj_M66TKfOJdRnywP9A8oVdGCSYgrX7
+        run: vercel deploy --prod --yes --token="$VERCEL_TOKEN"

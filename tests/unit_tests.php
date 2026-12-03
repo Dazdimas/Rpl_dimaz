@@ -1,0 +1,375 @@
+<?php
+// 200 Unit Test (UT) untuk fungsi murni di backend/config.php: validasi input,
+// perhitungan saldo, dan sanitasi log. Tanpa server, tanpa dependensi.
+//   php tests/unit_tests.php
+// Keluar dengan kode 1 jika ada test yang gagal (dipakai CI/CD untuk memblokir deploy).
+
+$tmp = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'keuangan_ut_' . bin2hex(random_bytes(4));
+putenv("KEUANGAN_DATA_FILE=$tmp" . DIRECTORY_SEPARATOR . 'data.json');
+putenv("KEUANGAN_LOG_FILE=$tmp" . DIRECTORY_SEPARATOR . 'app.log');
+putenv('KEUANGAN_ALLOWED_ORIGINS');
+
+require dirname(__DIR__) . '/backend/config.php';
+
+const TARGET_UT = 200;
+
+$hasil = ['lulus' => 0, 'gagal' => 0, 'daftarGagal' => []];
+$grup = '';
+
+function grup(string $nama): void
+{
+    global $grup;
+    $grup = $nama;
+    echo "\n== $nama ==\n";
+}
+
+function ut(string $nama, callable $fn): void
+{
+    global $hasil, $grup;
+    $nomor = $hasil['lulus'] + $hasil['gagal'] + 1;
+
+    try {
+        $fn();
+        $hasil['lulus']++;
+        printf("[PASS] UT-%03d %s\n", $nomor, $nama);
+    } catch (Throwable $e) {
+        $hasil['gagal']++;
+        $hasil['daftarGagal'][] = sprintf('UT-%03d [%s] %s', $nomor, $grup, $nama);
+        printf("[FAIL] UT-%03d %s\n         %s\n", $nomor, $nama, $e->getMessage());
+    }
+}
+
+function sama(mixed $harap, mixed $nyata): void
+{
+    if ($harap !== $nyata) {
+        throw new RuntimeException('harap ' . var_export($harap, true) . ', nyata ' . var_export($nyata, true));
+    }
+}
+
+function ditolak(callable $fn): void
+{
+    try {
+        $fn();
+    } catch (ValidasiGagal) {
+        return;
+    }
+    throw new RuntimeException('seharusnya ditolak (ValidasiGagal), tetapi diterima');
+}
+
+function trx(array $ubah = [], array $hapus = []): array
+{
+    $data = $ubah + [
+        'tanggal' => '2026-10-01',
+        'jenis' => 'pengeluaran',
+        'kategori' => 'Makanan',
+        'keterangan' => 'Makan siang',
+        'nominal' => 25000,
+    ];
+    foreach ($hapus as $kunci) {
+        unset($data[$kunci]);
+    }
+
+    return $data;
+}
+
+function item(string $jenis, mixed $nominal): array
+{
+    return ['id' => 1, 'tanggal' => '2026-10-01', 'jenis' => $jenis, 'kategori' => 'Lain-lain', 'keterangan' => 'x', 'nominal' => $nominal];
+}
+
+$maks = NOMINAL_MAKS;
+
+// ---------------------------------------------------------------- 30 UT
+grup('validasiBilangan');
+$kasusBilangan = [
+    ['batas bawah diterima', 1, 1, 10, 1],
+    ['batas atas diterima', 10, 1, 10, 10],
+    ['di bawah batas ditolak', 0, 1, 10, null],
+    ['di atas batas ditolak', 11, 1, 10, null],
+    ['string angka diterima', '5', 1, 10, 5],
+    ['angka berawalan nol ditolak', '05', 1, 10, null],
+    ['angka diikuti huruf ditolak', '12abc', 1, 10, null],
+    ['notasi eksponen ditolak', '1e3', 1, 10000, null],
+    ['float ditolak', 1.5, 1, 10, null],
+    ['string desimal ditolak', '1.5', 1, 10, null],
+    ['boolean true ditolak', true, 0, 10, null],
+    ['boolean false ditolak', false, 0, 10, null],
+    ['null ditolak', null, 0, 10, null],
+    ['array ditolak', [], 0, 10, null],
+    ['string kosong ditolak', '', 0, 10, null],
+    ['negatif dalam rentang diterima', '-5', -10, 10, -5],
+    ['negatif di luar rentang ditolak', -11, -10, 10, null],
+    ['nol pada rentang nol diterima', 0, 0, 0, 0],
+    ['string nol diterima', '0', 0, 5, 0],
+    ['PHP_INT_MAX ditolak', PHP_INT_MAX, 1, $maks, null],
+    ['NOMINAL_MAKS diterima', $maks, 1, $maks, $maks],
+    ['NOMINAL_MAKS + 1 ditolak', $maks + 1, 1, $maks, null],
+    ['string NOMINAL_MAKS diterima', '999999999999', 1, $maks, $maks],
+    ['string 13 digit ditolak', '1000000000000', 1, $maks, null],
+    ['teks huruf ditolak', 'abc', 1, 10, null],
+    ['heksadesimal ditolak', '0x1A', 1, 100, null],
+    ['nominal umum diterima', 25000, 1, $maks, 25000],
+    ['string nominal umum diterima', '25000', 1, $maks, 25000],
+    ['float bulat 5.0 ditolak', 5.0, 1, 10, null],
+    ['nilai tengah rentang diterima', 100, 50, 150, 100],
+];
+foreach ($kasusBilangan as [$nama, $nilai, $min, $maksRentang, $harap]) {
+    ut($nama, fn() => sama($harap, validasiBilangan($nilai, $min, $maksRentang)));
+}
+
+// ---------------------------------------------------------------- 20 UT
+grup('validasiTransaksi: input valid diterima');
+$kasusValid = [
+    'transaksi pengeluaran standar' => trx(),
+    'transaksi pemasukan' => trx(['jenis' => 'pemasukan', 'kategori' => 'Gaji']),
+];
+foreach (KATEGORI as $kategori) {
+    $kasusValid["kategori $kategori"] = trx(['kategori' => $kategori]);
+}
+$kasusValid += [
+    'tanggal kabisat 2024-02-29' => trx(['tanggal' => '2024-02-29']),
+    'tanggal akhir tahun 2026-12-31' => trx(['tanggal' => '2026-12-31']),
+    'tanggal awal tahun 2026-01-01' => trx(['tanggal' => '2026-01-01']),
+    'nominal minimum 1' => trx(['nominal' => 1]),
+    'nominal maksimum' => trx(['nominal' => $maks]),
+    'nominal berupa string angka' => trx(['nominal' => '50000']),
+    'keterangan tepat 255 karakter' => trx(['keterangan' => str_repeat('a', 255)]),
+    'keterangan 255 karakter multibyte' => trx(['keterangan' => str_repeat('é', 255)]),
+    'keterangan kosong' => trx(['keterangan' => '']),
+    'keterangan tidak dikirim' => trx([], ['keterangan']),
+    'keterangan berisi emoji' => trx(['keterangan' => 'Kopi ☕ pagi']),
+    'keterangan berisi HTML disimpan sebagai teks' => trx(['keterangan' => '<img src=x onerror=alert(1)>']),
+];
+foreach ($kasusValid as $nama => $input) {
+    ut($nama, function () use ($input) {
+        $hasilValidasi = validasiTransaksi($input);
+        sama($input['jenis'], $hasilValidasi['jenis']);
+        sama($input['kategori'], $hasilValidasi['kategori']);
+    });
+}
+
+// ---------------------------------------------------------------- 50 UT
+grup('validasiTransaksi: input tidak valid ditolak');
+$kasusDitolak = [
+    'tanggal tidak dikirim' => trx([], ['tanggal']),
+    'tanggal null' => trx(['tanggal' => null]),
+    'tanggal kosong' => trx(['tanggal' => '']),
+    'bulan 13' => trx(['tanggal' => '2026-13-01']),
+    'bulan 00' => trx(['tanggal' => '2026-00-10']),
+    'tanggal 30 Februari' => trx(['tanggal' => '2026-02-30']),
+    '29 Februari bukan tahun kabisat' => trx(['tanggal' => '2025-02-29']),
+    'tanggal 31 April' => trx(['tanggal' => '2026-04-31']),
+    'tahun dua digit' => trx(['tanggal' => '26-10-01']),
+    'pemisah garis miring' => trx(['tanggal' => '2026/10/01']),
+    'format DD-MM-YYYY' => trx(['tanggal' => '01-10-2026']),
+    'hari satu digit' => trx(['tanggal' => '2026-10-1']),
+    'tanggal dengan spasi di akhir' => trx(['tanggal' => '2026-10-01 ']),
+    'tanggal dengan baris baru' => trx(['tanggal' => "2026-10-01\n"]),
+    'tanggal berupa angka' => trx(['tanggal' => 20261001]),
+    'tanggal berupa array' => trx(['tanggal' => ['2026-10-01']]),
+    'tanggal berupa huruf' => trx(['tanggal' => 'abcd-ef-gh']),
+    'jenis tidak dikirim' => trx([], ['jenis']),
+    'jenis huruf kapital' => trx(['jenis' => 'Pemasukan']),
+    'jenis bahasa Inggris' => trx(['jenis' => 'income']),
+    'jenis kosong' => trx(['jenis' => '']),
+    'jenis berupa angka' => trx(['jenis' => 1]),
+    'jenis null' => trx(['jenis' => null]),
+    'jenis dengan spasi' => trx(['jenis' => 'pengeluaran ']),
+    'kategori tidak dikirim' => trx([], ['kategori']),
+    'kategori huruf kecil' => trx(['kategori' => 'makanan']),
+    'kategori tidak terdaftar' => trx(['kategori' => 'Belanja']),
+    'kategori kosong' => trx(['kategori' => '']),
+    'kategori dengan spasi' => trx(['kategori' => 'Gaji ']),
+    'kategori berupa angka' => trx(['kategori' => 0]),
+    'kategori berupa array' => trx(['kategori' => ['Makanan']]),
+    'keterangan 256 karakter' => trx(['keterangan' => str_repeat('a', 256)]),
+    'keterangan 256 karakter multibyte' => trx(['keterangan' => str_repeat('é', 256)]),
+    'keterangan berupa array' => trx(['keterangan' => ['a']]),
+    'keterangan berupa angka' => trx(['keterangan' => 123]),
+    'keterangan UTF-8 rusak' => trx(['keterangan' => "abc\xff"]),
+    'keterangan boolean' => trx(['keterangan' => true]),
+    'nominal tidak dikirim' => trx([], ['nominal']),
+    'nominal nol' => trx(['nominal' => 0]),
+    'nominal negatif' => trx(['nominal' => -1]),
+    'nominal melebihi batas' => trx(['nominal' => $maks + 1]),
+    'nominal desimal' => trx(['nominal' => 1.5]),
+    'nominal string desimal' => trx(['nominal' => '1.5']),
+    'nominal huruf' => trx(['nominal' => 'abc']),
+    'nominal string kosong' => trx(['nominal' => '']),
+    'nominal null' => trx(['nominal' => null]),
+    'nominal boolean' => trx(['nominal' => true]),
+    'nominal angka diikuti huruf' => trx(['nominal' => '12abc']),
+    'nominal notasi eksponen' => trx(['nominal' => '1e3']),
+    'nominal PHP_INT_MAX' => trx(['nominal' => PHP_INT_MAX]),
+];
+foreach ($kasusDitolak as $nama => $input) {
+    ut($nama, fn() => ditolak(fn() => validasiTransaksi($input)));
+}
+
+// ---------------------------------------------------------------- 10 UT
+grup('validasiTransaksi: normalisasi hasil');
+ut('keterangan di-trim', fn() => sama('Makan', validasiTransaksi(trx(['keterangan' => '  Makan  ']))['keterangan']));
+ut('keterangan kosong menjadi "Transaksi baru"', fn() => sama('Transaksi baru', validasiTransaksi(trx(['keterangan' => '']))['keterangan']));
+ut('keterangan spasi saja menjadi "Transaksi baru"', fn() => sama('Transaksi baru', validasiTransaksi(trx(['keterangan' => '   ']))['keterangan']));
+ut('keterangan tidak dikirim menjadi "Transaksi baru"', fn() => sama('Transaksi baru', validasiTransaksi(trx([], ['keterangan']))['keterangan']));
+ut('nominal string diubah menjadi integer', fn() => sama(25000, validasiTransaksi(trx(['nominal' => '25000']))['nominal']));
+ut('hasil hanya berisi lima field', fn() => sama(['tanggal', 'jenis', 'kategori', 'keterangan', 'nominal'], array_keys(validasiTransaksi(trx()))));
+ut('field id dari klien dibuang', fn() => sama(false, array_key_exists('id', validasiTransaksi(trx(['id' => 99])))));
+ut('field asing dari klien dibuang', fn() => sama(false, array_key_exists('admin', validasiTransaksi(trx(['admin' => true])))));
+ut('tanggal disimpan apa adanya', fn() => sama('2026-10-01', validasiTransaksi(trx())['tanggal']));
+ut('tab dan baris baru di keterangan di-trim', fn() => sama('Kopi', validasiTransaksi(trx(['keterangan' => "\tKopi\n"]))['keterangan']));
+
+// ---------------------------------------------------------------- 20 UT
+grup('validasiBudget');
+$kasusBudget = [
+    ['budget nol diterima', 0, 0],
+    ['budget 1 diterima', 1, 1],
+    ['budget umum diterima', 500000, 500000],
+    ['budget maksimum diterima', $maks, $maks],
+    ['budget string angka diterima', '750000', 750000],
+    ['budget string nol diterima', '0', 0],
+];
+foreach ($kasusBudget as [$nama, $nilai, $harap]) {
+    ut($nama, fn() => sama($harap, validasiBudget(['budget_bulanan' => $nilai])));
+}
+$budgetDitolak = [
+    'budget negatif' => -1,
+    'budget melebihi batas' => $maks + 1,
+    'budget desimal' => 1.5,
+    'budget huruf' => 'abc',
+    'budget string kosong' => '',
+    'budget null' => null,
+    'budget boolean' => true,
+    'budget notasi eksponen' => '1e5',
+    'budget angka diikuti huruf' => '12abc',
+    'budget array' => [],
+    'budget string negatif' => '-100',
+    'budget PHP_INT_MAX' => PHP_INT_MAX,
+    'budget string "1.0"' => '1.0',
+];
+foreach ($budgetDitolak as $nama => $nilai) {
+    ut("$nama ditolak", fn() => ditolak(fn() => validasiBudget(['budget_bulanan' => $nilai])));
+}
+ut('budget tidak dikirim ditolak', fn() => ditolak(fn() => validasiBudget([])));
+
+// ---------------------------------------------------------------- 20 UT
+grup('hitungTotal');
+$campur = [item('pemasukan', 100), item('pemasukan', 200), item('pengeluaran', 50)];
+$limaItem = [item('pemasukan', 1000), item('pengeluaran', 300), item('pemasukan', 2000), item('pengeluaran', 400), item('pengeluaran', 500)];
+ut('data kosong: total pemasukan 0', fn() => sama(0, hitungTotal('pemasukan', [])));
+ut('data kosong: total pengeluaran 0', fn() => sama(0, hitungTotal('pengeluaran', [])));
+ut('satu pemasukan dijumlahkan', fn() => sama(100, hitungTotal('pemasukan', [item('pemasukan', 100)])));
+ut('pemasukan tidak masuk total pengeluaran', fn() => sama(0, hitungTotal('pengeluaran', [item('pemasukan', 100)])));
+ut('data campuran: total pemasukan', fn() => sama(300, hitungTotal('pemasukan', $campur)));
+ut('data campuran: total pengeluaran', fn() => sama(50, hitungTotal('pengeluaran', $campur)));
+ut('jenis tidak dikenal diabaikan', fn() => sama(0, hitungTotal('pemasukan', [item('lainnya', 999)])));
+ut('nominal string dihitung sebagai angka', fn() => sama(1500, hitungTotal('pemasukan', [item('pemasukan', '1500')])));
+ut('100 transaksi dijumlahkan', fn() => sama(100000, hitungTotal('pemasukan', array_fill(0, 100, item('pemasukan', 1000)))));
+ut('dua nominal maksimum dijumlahkan', fn() => sama(2 * $maks, hitungTotal('pemasukan', [item('pemasukan', $maks), item('pemasukan', $maks)])));
+ut('tiga pengeluaran dijumlahkan', fn() => sama(60, hitungTotal('pengeluaran', [item('pengeluaran', 10), item('pengeluaran', 20), item('pengeluaran', 30)])));
+ut('jenis peka huruf besar-kecil', fn() => sama(0, hitungTotal('pemasukan', [item('Pemasukan', 100)])));
+ut('hasil bertipe integer', fn() => sama(true, is_int(hitungTotal('pemasukan', $campur))));
+ut('urutan data tidak memengaruhi total', fn() => sama(hitungTotal('pemasukan', $campur), hitungTotal('pemasukan', array_reverse($campur))));
+ut('lima item: total pengeluaran', fn() => sama(1200, hitungTotal('pengeluaran', $limaItem)));
+ut('lima item: total pemasukan', fn() => sama(3000, hitungTotal('pemasukan', $limaItem)));
+ut('nominal 1 dihitung', fn() => sama(1, hitungTotal('pengeluaran', [item('pengeluaran', 1)])));
+ut('satu pengeluaran maksimum', fn() => sama($maks, hitungTotal('pengeluaran', [item('pengeluaran', $maks)])));
+ut('field tambahan tidak memengaruhi total', fn() => sama(700, hitungTotal('pengeluaran', [item('pengeluaran', 300) + ['catatan' => 9], item('pengeluaran', 400)])));
+ut('jenis kosong tidak cocok dengan apa pun', fn() => sama(0, hitungTotal('', $campur)));
+
+// ---------------------------------------------------------------- 15 UT
+grup('hitungSaldo');
+$acak = [item('pemasukan', 750000), item('pengeluaran', 125000), item('pengeluaran', 33500), item('pemasukan', 42000), item('pengeluaran', 8000)];
+ut('data kosong: saldo 0', fn() => sama(0, hitungSaldo([])));
+ut('hanya pemasukan', fn() => sama(5000000, hitungSaldo([item('pemasukan', 5000000)])));
+ut('hanya pengeluaran menghasilkan saldo negatif', fn() => sama(-17000, hitungSaldo([item('pengeluaran', 17000)])));
+ut('skenario demo: gaji dikurangi makan dan transport', fn() => sama(4930000, hitungSaldo([item('pemasukan', 5000000), item('pengeluaran', 50000), item('pengeluaran', 20000)])));
+ut('pemasukan sama dengan pengeluaran: saldo 0', fn() => sama(0, hitungSaldo([item('pemasukan', 80000), item('pengeluaran', 80000)])));
+ut('banyak transaksi campuran', fn() => sama(625500, hitungSaldo($acak)));
+ut('maksimum dikurangi maksimum', fn() => sama(0, hitungSaldo([item('pemasukan', $maks), item('pengeluaran', $maks)])));
+ut('pemasukan maksimum', fn() => sama($maks, hitungSaldo([item('pemasukan', $maks)])));
+ut('pengeluaran maksimum', fn() => sama(-$maks, hitungSaldo([item('pengeluaran', $maks)])));
+ut('saldo = pemasukan - pengeluaran', fn() => sama(hitungTotal('pemasukan', $acak) - hitungTotal('pengeluaran', $acak), hitungSaldo($acak)));
+ut('menambah pemasukan menaikkan saldo', fn() => sama(hitungSaldo($acak) + 1000, hitungSaldo([...$acak, item('pemasukan', 1000)])));
+ut('menambah pengeluaran menurunkan saldo', fn() => sama(hitungSaldo($acak) - 1000, hitungSaldo([...$acak, item('pengeluaran', 1000)])));
+ut('jenis tidak dikenal tidak mengubah saldo', fn() => sama(hitungSaldo($acak), hitungSaldo([...$acak, item('transfer', 5000)])));
+ut('hasil bertipe integer', fn() => sama(true, is_int(hitungSaldo($acak))));
+ut('urutan data tidak memengaruhi saldo', fn() => sama(hitungSaldo($acak), hitungSaldo(array_reverse($acak))));
+
+// ---------------------------------------------------------------- 10 UT
+grup('buatRingkasan');
+$ringkasDemo = buatRingkasan([item('pemasukan', 5000000), item('pengeluaran', 70000)]);
+$ringkasMinus = buatRingkasan([item('pemasukan', 10000), item('pengeluaran', 27000)]);
+ut('berisi empat kunci ringkasan', fn() => sama(['saldo_awal', 'total_pemasukan', 'total_pengeluaran', 'saldo_akhir'], array_keys($ringkasDemo)));
+ut('data kosong: semua nilai 0', fn() => sama(['saldo_awal' => 0, 'total_pemasukan' => 0, 'total_pengeluaran' => 0, 'saldo_akhir' => 0], buatRingkasan([])));
+ut('saldo awal bawaan Rp 0', fn() => sama(0, $ringkasDemo['saldo_awal']));
+ut('total pemasukan benar', fn() => sama(5000000, $ringkasDemo['total_pemasukan']));
+ut('total pengeluaran benar', fn() => sama(70000, $ringkasDemo['total_pengeluaran']));
+ut('saldo akhir = awal + pemasukan - pengeluaran', fn() => sama($ringkasDemo['saldo_awal'] + $ringkasDemo['total_pemasukan'] - $ringkasDemo['total_pengeluaran'], $ringkasDemo['saldo_akhir']));
+ut('saldo akhir bisa negatif', fn() => sama(-17000, $ringkasMinus['saldo_akhir']));
+ut('semua nilai bertipe integer', fn() => sama([true, true, true, true], array_values(array_map('is_int', $ringkasDemo))));
+ut('saldo akhir sama dengan hitungSaldo', fn() => sama(hitungSaldo($acak), buatRingkasan($acak)['saldo_akhir']));
+ut('ringkasan data awal pengguna baru bernilai 0', fn() => sama(0, buatRingkasan(dataAwal()['transactions'])['saldo_akhir']));
+
+// ---------------------------------------------------------------- 10 UT
+grup('sanitasiLog');
+ut('password disensor', fn() => sama(['password' => '[REDACTED]'], sanitasiLog(['password' => 'rahasia'])));
+ut('token disensor', fn() => sama(['token' => '[REDACTED]'], sanitasiLog(['token' => 'abc'])));
+ut('api_key disensor', fn() => sama(['api_key' => '[REDACTED]'], sanitasiLog(['api_key' => 'abc'])));
+ut('header Authorization disensor', fn() => sama(['Authorization' => '[REDACTED]'], sanitasiLog(['Authorization' => 'Bearer x'])));
+ut('nominal disamarkan', fn() => sama(['nominal' => '[MASKED]'], sanitasiLog(['nominal' => 150000])));
+ut('keterangan disamarkan', fn() => sama(['keterangan' => '[MASKED]'], sanitasiLog(['keterangan' => 'gaji'])));
+ut('budget_bulanan disamarkan', fn() => sama(['budget_bulanan' => '[MASKED]'], sanitasiLog(['budget_bulanan' => 1])));
+ut('id transaksi tetap dicatat', fn() => sama(['id' => 4], sanitasiLog(['id' => 4])));
+ut('array bersarang ikut disanitasi', fn() => sama(['data' => ['saldo' => '[MASKED]']], sanitasiLog(['data' => ['saldo' => 5]])));
+ut('email di dalam nilai disamarkan', fn() => sama(['pesan' => 'dari [EMAIL]'], sanitasiLog(['pesan' => 'dari budi@contoh.com'])));
+
+// ---------------------------------------------------------------- 10 UT
+grup('sanitasiTeksLog');
+ut('alamat email disamarkan', fn() => sama('kontak [EMAIL]', sanitasiTeksLog('kontak a@b.com')));
+ut('password=... disensor', fn() => sama('password=[REDACTED]', sanitasiTeksLog('password=abc123')));
+ut('token: ... disensor', fn() => sama('token=[REDACTED]', sanitasiTeksLog('token: xyz')));
+ut('path Windows disamarkan', fn() => sama('gagal di <path>', sanitasiTeksLog('gagal di C:\\Users\\budi\\a.php')));
+ut('path Linux disamarkan', fn() => sama('<path> error', sanitasiTeksLog('/home/budi/app.php error')));
+ut('path folder aplikasi diganti <app>', fn() => sama('<app>/backend/api.php', sanitasiTeksLog(str_replace('\\', '/', dirname(__DIR__)) . '/backend/api.php')));
+ut('teks panjang dipotong 200 karakter', fn() => sama(200, strlen(sanitasiTeksLog(str_repeat('a', 500)))));
+ut('teks multibyte dipotong 200 karakter', fn() => sama(200, mb_strlen(sanitasiTeksLog(str_repeat('é', 300)), 'UTF-8')));
+ut('teks biasa tidak diubah', fn() => sama('transaksi.ditambah', sanitasiTeksLog('transaksi.ditambah')));
+ut('UTF-8 rusak dibersihkan', fn() => sama(true, mb_check_encoding(sanitasiTeksLog("abc\xff"), 'UTF-8')));
+
+// ---------------------------------------------------------------- 5 UT
+grup('Konfigurasi & data awal');
+ut('data awal kosong (budget 0, tanpa transaksi)', fn() => sama(['budget_bulanan' => 0, 'transactions' => []], dataAwal()));
+ut('enam kategori bawaan', fn() => sama(6, count(KATEGORI)));
+ut('saldo awal bawaan 0', fn() => sama(0, hitungSaldoAwal()));
+ut('origin bawaan hanya localhost:8080', fn() => sama(['http://localhost:8080', 'http://127.0.0.1:8080'], originDiizinkan()));
+ut('daftar origin dari env di-trim dan entri kosong dibuang', function () {
+    putenv('KEUANGAN_ALLOWED_ORIGINS= https://a.com , ,https://b.com ');
+    try {
+        sama(['https://a.com', 'https://b.com'], originDiizinkan());
+    } finally {
+        putenv('KEUANGAN_ALLOWED_ORIGINS');
+    }
+});
+
+// ---------------------------------------------------------------- Ringkasan
+$total = $hasil['lulus'] + $hasil['gagal'];
+echo "\n" . str_repeat('=', 60) . "\n";
+printf("TOTAL: %d UT | PASSED: %d | FAILED: %d\n", $total, $hasil['lulus'], $hasil['gagal']);
+echo str_repeat('=', 60) . "\n";
+
+if ($hasil['gagal'] > 0) {
+    echo "Daftar UT yang gagal:\n";
+    foreach ($hasil['daftarGagal'] as $baris) {
+        echo "  - $baris\n";
+    }
+}
+if ($total !== TARGET_UT) {
+    printf("PERINGATAN: jumlah UT %d, seharusnya %d\n", $total, TARGET_UT);
+    exit(1);
+}
+if ($hasil['gagal'] > 0) {
+    echo "STATUS: FAILED\n";
+    exit(1);
+}
+echo "STATUS: ALL PASSED\n";
