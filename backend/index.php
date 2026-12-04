@@ -106,6 +106,7 @@ $e = static fn(string $t): string => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
         <code>PUT <?= $e($endpoint); ?>?id={id}</code>
         <code>DELETE <?= $e($endpoint); ?>?id={id}</code>
         <code>POST <?= $e($endpoint); ?>?action=budget</code>
+        <code>GET <?= $e($endpoint); ?>?action=export</code>
 
         <p>Gunakan endpoint ini untuk dipanggil oleh frontend.</p>
     </div>

@@ -30,7 +30,7 @@ function langkah(string $judul, array $perintah): void
 foreach (['backend/api.php', 'backend/config.php', 'backend/index.php'] as $file) {
     langkah("Lint $file", [PHP_BINARY, '-l', "$root/$file"]);
 }
-langkah('200 Unit Tests', [PHP_BINARY, "$root/tests/unit_tests.php"]);
+langkah('230 Unit Tests', [PHP_BINARY, "$root/tests/unit_tests.php"]);
 langkah('Unit & integration test', [PHP_BINARY, "$root/tests/run_tests.php"]);
 langkah('Pindai keamanan', [PHP_BINARY, "$root/tests/security_scan.php"]);
 

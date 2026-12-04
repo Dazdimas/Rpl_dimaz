@@ -119,9 +119,24 @@
         </section>
 
         <section class="table-box">
-            <h2>Riwayat Transaksi</h2>
+            <div class="section-head">
+                <h2>Riwayat Transaksi</h2>
+                <button type="button" id="btnExportCsv" class="btn-small btn-export">Export CSV</button>
+            </div>
 
             <div class="filter-bar">
+                <div class="filter-cari">
+                    <label for="filterCari">Cari keterangan</label>
+                    <input type="search" id="filterCari" placeholder="Contoh: gaji" maxlength="100" autocomplete="off" />
+                </div>
+                <div>
+                    <label for="filterJenis">Jenis</label>
+                    <select id="filterJenis">
+                        <option value="">Semua</option>
+                        <option value="pemasukan">Pemasukan</option>
+                        <option value="pengeluaran">Pengeluaran</option>
+                    </select>
+                </div>
                 <div>
                     <label for="filterDari">Dari tanggal</label>
                     <input type="date" id="filterDari" />
@@ -140,6 +155,8 @@
                     <button type="button" id="btnResetFilter" class="btn-secondary">Reset Filter</button>
                 </div>
             </div>
+
+            <p id="infoFilter" class="muted info-filter" role="status"></p>
 
             <div class="table-scroll">
                 <table>

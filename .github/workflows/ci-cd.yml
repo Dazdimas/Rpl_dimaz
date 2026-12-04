@@ -1,11 +1,11 @@
 name: CI/CD
 
-# Setiap push ke v1.0_dev atau V1.1 menjalankan 200 Unit Test.
+# Setiap push ke v1.0_dev, V1.1, atau V1.2 menjalankan 230 Unit Test.
 # Jika ada UT yang gagal, job test merah dan job deploy tidak dijalankan.
 # Jika semua lulus, aplikasi di-deploy ke Vercel (production).
 on:
   push:
-    branches: [v1.0_dev, V1.1]
+    branches: [v1.0_dev, V1.1, V1.2]
   workflow_dispatch:
 
 permissions:
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   test:
-    name: 200 Unit Tests
+    name: 230 Unit Tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -32,7 +32,7 @@ jobs:
       - name: Lint backend
         run: for f in backend/api.php backend/config.php backend/index.php; do php -l "$f"; done
 
-      - name: Jalankan 200 Unit Tests
+      - name: Jalankan 230 Unit Tests
         run: php tests/unit_tests.php
 
   build:

@@ -1,6 +1,7 @@
 <?php
-// 200 Unit Test (UT) untuk fungsi murni di backend/config.php: validasi input,
-// perhitungan saldo, dan sanitasi log. Tanpa server, tanpa dependensi.
+// 230 Unit Test (UT) untuk fungsi murni di backend/config.php: validasi input,
+// perhitungan saldo, sanitasi log, serta (P13) normalisasi keterangan, pencarian/filter,
+// dan export CSV. Tanpa server, tanpa dependensi.
 //   php tests/unit_tests.php
 // Keluar dengan kode 1 jika ada test yang gagal (dipakai CI/CD untuk memblokir deploy).
 
@@ -11,7 +12,7 @@ putenv('KEUANGAN_ALLOWED_ORIGINS');
 
 require dirname(__DIR__) . '/backend/config.php';
 
-const TARGET_UT = 200;
+const TARGET_UT = 230;
 
 $hasil = ['lulus' => 0, 'gagal' => 0, 'daftarGagal' => []];
 $grup = '';
@@ -351,6 +352,61 @@ ut('daftar origin dari env di-trim dan entri kosong dibuang', function () {
         putenv('KEUANGAN_ALLOWED_ORIGINS');
     }
 });
+
+// ---------------------------------------------------------------- 8 UT (P13: BUG-03)
+grup('normalisasiKeterangan (karakter kontrol)');
+ut('baris baru diganti spasi', fn() => sama('Makan siang', normalisasiKeterangan("Makan\nsiang")));
+ut('CRLF dan tab digabung menjadi satu spasi', fn() => sama('a b', normalisasiKeterangan("a\r\n\tb")));
+ut('byte NUL dan BEL dibuang', fn() => sama('a b', normalisasiKeterangan("a\x00\x07b")));
+ut('pemisah baris Unicode U+2028 dibuang', fn() => sama('a b', normalisasiKeterangan("a\u{2028}b")));
+ut('spasi di tepi di-trim', fn() => sama('Gaji', normalisasiKeterangan("  Gaji \n")));
+ut('emoji dan huruf beraksen tetap utuh', fn() => sama('Kopi ☕ café', normalisasiKeterangan('Kopi ☕ café')));
+ut('validasiTransaksi menyimpan keterangan tanpa baris baru', fn() => sama('baris1 baris2', validasiTransaksi(trx(['keterangan' => "baris1\nbaris2"]))['keterangan']));
+ut('keterangan hanya karakter kontrol -> nilai bawaan', fn() => sama('Transaksi baru', validasiTransaksi(trx(['keterangan' => "\n\t\x00"]))['keterangan']));
+
+// ---------------------------------------------------------------- 12 UT (P13: fitur pencarian & filter)
+grup('filterTransaksi & validasiFilter');
+$riwayat = [
+    ['id' => 1, 'tanggal' => '2026-10-01', 'jenis' => 'pemasukan', 'kategori' => 'Gaji', 'keterangan' => 'Gaji Oktober', 'nominal' => 5000000],
+    ['id' => 2, 'tanggal' => '2026-10-03', 'jenis' => 'pengeluaran', 'kategori' => 'Makanan', 'keterangan' => 'Makan siang', 'nominal' => 25000],
+    ['id' => 3, 'tanggal' => '2026-10-03', 'jenis' => 'pengeluaran', 'kategori' => 'Transportasi', 'keterangan' => 'Ojek ke kampus', 'nominal' => 15000],
+    ['id' => 4, 'tanggal' => '2026-11-01', 'jenis' => 'pemasukan', 'kategori' => 'Lain-lain', 'keterangan' => 'Bonus gaji', 'nominal' => 750000],
+];
+$ids = fn(array $data) => array_column($data, 'id');
+ut('tanpa filter: semua transaksi, terbaru dulu', fn() => sama([4, 3, 2, 1], $ids(filterTransaksi($riwayat, []))));
+ut('cari tidak membedakan huruf besar/kecil', fn() => sama([4, 1], $ids(filterTransaksi($riwayat, ['cari' => 'GAJI']))));
+ut('cari potongan kata', fn() => sama([3], $ids(filterTransaksi($riwayat, ['cari' => 'kamp']))));
+ut('filter jenis pengeluaran', fn() => sama([3, 2], $ids(filterTransaksi($riwayat, ['jenis' => 'pengeluaran']))));
+ut('filter jenis pemasukan', fn() => sama([4, 1], $ids(filterTransaksi($riwayat, ['jenis' => 'pemasukan']))));
+ut('cari + jenis digabung', fn() => sama([], $ids(filterTransaksi($riwayat, ['cari' => 'gaji', 'jenis' => 'pengeluaran']))));
+ut('rentang tanggal inklusif', fn() => sama([3, 2], $ids(filterTransaksi($riwayat, ['dari' => '2026-10-03', 'sampai' => '2026-10-03']))));
+ut('rentang tanggal terbalik -> kosong', fn() => sama([], filterTransaksi($riwayat, ['dari' => '2026-11-01', 'sampai' => '2026-10-01'])));
+ut('semua transaksi dihapus -> hasil filter kosong', fn() => sama([], filterTransaksi([], ['cari' => 'gaji', 'jenis' => 'pemasukan'])));
+ut('validasiFilter: jenis tidak dikenal ditolak', fn() => ditolak(fn() => validasiFilter(['jenis' => 'hadiah'])));
+ut('validasiFilter: tanggal mustahil & parameter array ditolak', function () {
+    ditolak(fn() => validasiFilter(['dari' => '2026-02-30']));
+    ditolak(fn() => validasiFilter(['cari' => ['x']]));
+});
+ut('validasiFilter: kata kunci > 100 karakter ditolak, nilai di-trim', function () {
+    ditolak(fn() => validasiFilter(['cari' => str_repeat('a', 101)]));
+    sama('gaji', validasiFilter(['cari' => '  gaji '])['cari']);
+});
+
+// ---------------------------------------------------------------- 10 UT (P13: fitur export CSV)
+grup('selCsv & buatCsv');
+ut('teks biasa tidak diberi kutip', fn() => sama('Makan siang', selCsv('Makan siang')));
+ut('koma diapit kutip', fn() => sama('"Nasi, teh"', selCsv('Nasi, teh')));
+ut('kutip digandakan', fn() => sama('"Toko ""Maju"""', selCsv('Toko "Maju"')));
+ut('rumus =... dinetralkan (formula injection)', fn() => sama("'=1+1", selCsv('=1+1')));
+ut('awalan + - @ ikut dinetralkan', fn() => sama(["'+62", "'-5", "'@SUM(A1)"], [selCsv('+62'), selCsv('-5'), selCsv('@SUM(A1)')]));
+ut('nominal integer tetap angka', fn() => sama('25000', selCsv(25000)));
+ut('CSV diawali BOM UTF-8 dan header', fn() => sama("\xEF\xBB\xBFTanggal,Jenis,Kategori,Keterangan,Nominal\r\n", buatCsv([])));
+ut('satu baris CSV per transaksi', fn() => sama(5, substr_count(buatCsv($riwayat), "\r\n")));
+ut('isi baris CSV sesuai transaksi', fn() => sama('2026-10-03,pengeluaran,Makanan,Makan siang,25000', explode("\r\n", buatCsv($riwayat))[2]));
+ut('keterangan berbahaya tetap satu sel di CSV', fn() => sama(
+    '2026-10-01,pengeluaran,Makanan,"\'=HYPERLINK(""http://x"",""klik"")",25000',
+    explode("\r\n", buatCsv([['tanggal' => '2026-10-01', 'jenis' => 'pengeluaran', 'kategori' => 'Makanan', 'keterangan' => '=HYPERLINK("http://x","klik")', 'nominal' => 25000]]))[1]
+));
 
 // ---------------------------------------------------------------- Ringkasan
 $total = $hasil['lulus'] + $hasil['gagal'];

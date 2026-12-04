@@ -2,6 +2,23 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/). Berlaku untuk codebase PHP di branch `utama` (sebelumnya `main` dan `php-keuangan`).
 
+## [1.2.0] - 2026-12-04 - Perbaikan Bug & Fitur Kecil (Pertemuan 13)
+
+Rincian temuan dan bukti: [Laporan Pertemuan 13](docs/LAPORAN_P13.md).
+
+### Ditambahkan
+
+- **Export CSV Riwayat Transaksi**: tombol "Export CSV" mengunduh transaksi yang sedang tampil (mengikuti filter) sebagai `riwayat-transaksi-YYYY-MM-DD.csv`. File dibuat backend lewat `GET api.php?action=export` (UTF-8 + BOM agar terbaca Excel, sel dikutip sesuai RFC 4180, rumus `= + - @` dinetralkan).
+- **Pencarian & filter cepat**: kolom "Cari keterangan" (tanpa membedakan huruf besar/kecil) dan filter jenis (Semua / Pemasukan / Pengeluaran), plus info "Menampilkan X dari Y transaksi".
+- 30 unit test baru (total **230 UT**) dan 6 test integrasi export/normalisasi (total 75).
+
+### Diperbaiki
+
+- **BUG-01** Form tetap dalam mode "Edit Transaksi" setelah transaksi yang diedit hilang saat data dimuat ulang (dihapus di tab lain/data demo direset). Kini form otomatis kembali ke "Tambah Transaksi"; tombol Esc juga membatalkan edit.
+- **BUG-02** Filter/grafik pada data kosong: rentang tanggal terbalik (Dari > Sampai) menghasilkan tabel kosong tanpa penjelasan, dan grafik menulis "Belum ada pengeluaran" walau pengeluaran ada tetapi tersaring filter. Kini ada pesan yang tepat dan input tanggal dibatasi `min`/`max`.
+- **BUG-03** Karakter kontrol (baris baru, tab, NUL, U+2028) di keterangan diterima apa adanya lewat API dan akan merusak baris CSV. Kini dinormalisasi menjadi satu spasi.
+- **BUG-04** Tampilan HP: kolom 320px pada kotak anggaran & grafik lebih lebar dari kontainer di layar < 368px, form anggaran sempit (label pecah 3 baris), dan tanggal di tabel pecah ("2026-" / "12-03"). Grid kini `min(320px, 100%)`, tabel digulir horizontal, padding disesuaikan.
+
 ## [Unreleased]
 
 ### Diperbaiki

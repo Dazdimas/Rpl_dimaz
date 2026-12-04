@@ -233,7 +233,7 @@ function validasiTransaksi(array $input): array
         throw new ValidasiGagal('Keterangan harus berupa teks.');
     }
 
-    $keterangan = trim($keterangan);
+    $keterangan = normalisasiKeterangan($keterangan);
     // Pola /u sekaligus menolak byte UTF-8 yang rusak.
     if (!preg_match('/^.{0,' . KETERANGAN_MAKS . '}\z/su', $keterangan)) {
         throw new ValidasiGagal('Keterangan maksimal ' . KETERANGAN_MAKS . ' karakter dan harus UTF-8 valid.');
@@ -298,4 +298,130 @@ function buatRingkasan(array $data): array
         'total_pengeluaran' => hitungTotal('pengeluaran', $data),
         'saldo_akhir' => hitungSaldo($data),
     ];
+}
+
+/**
+ * Karakter kontrol (baris baru, tab, NUL, dll.) di keterangan diganti satu spasi lalu di-trim.
+ * Form hanya berupa satu baris, tetapi API bisa dipanggil langsung; tanpa ini baris baru dan
+ * byte NUL tersimpan apa adanya dan merusak tampilan tabel serta baris file CSV.
+ * UTF-8 rusak dibiarkan agar ditolak oleh validasi panjang/encoding sesudahnya.
+ */
+function normalisasiKeterangan(string $teks): string
+{
+    if (!mb_check_encoding($teks, 'UTF-8')) {
+        return $teks;
+    }
+
+    return trim(preg_replace('/[\x00-\x1F\x7F\x{0080}-\x{009F}\x{2028}\x{2029}]+/u', ' ', $teks) ?? '');
+}
+
+const FILTER_CARI_MAKS = 100;
+
+/**
+ * Filter riwayat transaksi (dipakai export CSV). Semua kunci opsional; nilai kosong = tidak memfilter.
+ *   cari     : potongan teks keterangan, tanpa membedakan huruf besar/kecil
+ *   jenis    : pemasukan | pengeluaran
+ *   kategori : salah satu KATEGORI
+ *   dari, sampai : YYYY-MM-DD (inklusif)
+ */
+function validasiFilter(array $query): array
+{
+    $ambil = static function (string $kunci) use ($query): string {
+        $nilai = $query[$kunci] ?? '';
+        if (!is_string($nilai)) {
+            throw new ValidasiGagal("Parameter $kunci harus berupa teks.");
+        }
+
+        return trim($nilai);
+    };
+
+    $filter = [
+        'cari' => $ambil('cari'),
+        'jenis' => $ambil('jenis'),
+        'kategori' => $ambil('kategori'),
+        'dari' => $ambil('dari'),
+        'sampai' => $ambil('sampai'),
+    ];
+
+    if (!mb_check_encoding($filter['cari'], 'UTF-8') || mb_strlen($filter['cari'], 'UTF-8') > FILTER_CARI_MAKS) {
+        throw new ValidasiGagal('Kata kunci pencarian maksimal ' . FILTER_CARI_MAKS . ' karakter dan harus UTF-8 valid.');
+    }
+    if ($filter['jenis'] !== '' && !in_array($filter['jenis'], ['pemasukan', 'pengeluaran'], true)) {
+        throw new ValidasiGagal('Filter jenis harus pemasukan atau pengeluaran.');
+    }
+    if ($filter['kategori'] !== '' && !in_array($filter['kategori'], KATEGORI, true)) {
+        throw new ValidasiGagal('Filter kategori tidak dikenal.');
+    }
+    foreach (['dari', 'sampai'] as $kunci) {
+        $tanggal = $filter[$kunci];
+        if ($tanggal !== '' && (!preg_match('/^(\d{4})-(\d{2})-(\d{2})\z/', $tanggal, $b) || !checkdate((int) $b[2], (int) $b[3], (int) $b[1]))) {
+            throw new ValidasiGagal("Filter $kunci harus tanggal YYYY-MM-DD.");
+        }
+    }
+
+    return $filter;
+}
+
+/** Transaksi yang cocok dengan filter, urut terbaru dulu (sama seperti tabel di frontend). */
+function filterTransaksi(array $data, array $filter): array
+{
+    $cari = $filter['cari'] ?? '';
+    $jenis = $filter['jenis'] ?? '';
+    $kategori = $filter['kategori'] ?? '';
+    $dari = $filter['dari'] ?? '';
+    $sampai = $filter['sampai'] ?? '';
+
+    $hasil = array_values(array_filter($data, static function (array $item) use ($cari, $jenis, $kategori, $dari, $sampai): bool {
+        $tanggal = (string) ($item['tanggal'] ?? '');
+
+        return ($cari === '' || mb_stripos((string) ($item['keterangan'] ?? ''), $cari, 0, 'UTF-8') !== false)
+            && ($jenis === '' || ($item['jenis'] ?? '') === $jenis)
+            && ($kategori === '' || ($item['kategori'] ?? 'Lain-lain') === $kategori)
+            && ($dari === '' || strcmp($tanggal, $dari) >= 0)
+            && ($sampai === '' || strcmp($tanggal, $sampai) <= 0);
+    }));
+
+    usort($hasil, static fn(array $a, array $b): int => strcmp((string) $b['tanggal'], (string) $a['tanggal']) ?: ((int) $b['id'] <=> (int) $a['id']));
+
+    return $hasil;
+}
+
+/**
+ * Satu sel CSV (RFC 4180): diapit kutip bila perlu, kutip digandakan.
+ * Teks yang diawali = + - @ tab atau CR diberi awalan ' agar tidak dijalankan sebagai rumus
+ * oleh Excel/Sheets (CSV/formula injection). Angka dibiarkan agar tetap bisa dihitung.
+ */
+function selCsv(mixed $nilai): string
+{
+    if (is_int($nilai)) {
+        return (string) $nilai;
+    }
+
+    $teks = (string) $nilai;
+    if ($teks !== '' && str_contains("=+-@\t\r", $teks[0])) {
+        $teks = "'" . $teks;
+    }
+    if (preg_match('/[",\r\n;]/', $teks)) {
+        $teks = '"' . str_replace('"', '""', $teks) . '"';
+    }
+
+    return $teks;
+}
+
+/** Isi file CSV riwayat transaksi: BOM UTF-8 (agar Excel membaca huruf non-ASCII) + header + baris. */
+function buatCsv(array $data): string
+{
+    $baris = [implode(',', ['Tanggal', 'Jenis', 'Kategori', 'Keterangan', 'Nominal'])];
+
+    foreach ($data as $item) {
+        $baris[] = implode(',', array_map('selCsv', [
+            (string) ($item['tanggal'] ?? ''),
+            (string) ($item['jenis'] ?? ''),
+            (string) ($item['kategori'] ?? 'Lain-lain'),
+            (string) ($item['keterangan'] ?? ''),
+            (int) ($item['nominal'] ?? 0),
+        ]));
+    }
+
+    return "\xEF\xBB\xBF" . implode("\r\n", $baris) . "\r\n";
 }

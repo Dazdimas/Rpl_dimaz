@@ -208,7 +208,8 @@ th {
 
 .two-col {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    /* min(): di HP < 368px kolom 320px lebih lebar dari kontainer dan meluber ke kanan. */
+    grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
     gap: 24px;
 }
 
@@ -294,6 +295,19 @@ th {
 
 .table-scroll {
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Tabel digulir horizontal di HP, bukan kolomnya diperas sampai teks pecah per kata. */
+.table-scroll table {
+    min-width: 720px;
+}
+
+/* Tanggal, jenis, dan nominal tidak dipecah per baris ("2026-" / "12-03"). */
+.table-scroll td:nth-child(1),
+.table-scroll td:nth-child(2),
+.table-scroll td:nth-child(5) {
+    white-space: nowrap;
 }
 
 .badge {
@@ -303,6 +317,7 @@ th {
     background: #eef2ff;
     color: #3730a3;
     font-size: 13px;
+    white-space: nowrap;
 }
 
 .aksi {
@@ -372,5 +387,89 @@ button:disabled {
 @media print {
     .watermark {
         display: none;
+    }
+}
+
+/* ---------- Riwayat Transaksi: export, pencarian & filter ---------- */
+.section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.section-head h2 {
+    margin: 0;
+}
+
+.btn-export {
+    flex-shrink: 0;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #ffffff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+}
+
+.btn-export:hover {
+    background: #eff6ff;
+}
+
+.filter-cari {
+    grid-column: span 2;
+}
+
+.info-filter {
+    margin: 12px 0 0;
+}
+
+.info-filter:empty {
+    display: none;
+}
+
+.info-filter.peringatan {
+    color: #b45309;
+    font-weight: 600;
+}
+
+/* ---------- Layar HP ---------- */
+@media (max-width: 600px) {
+    .container {
+        margin-top: 16px;
+        padding: 16px 12px 64px;
+    }
+
+    .page-header h1 {
+        font-size: 26px;
+    }
+
+    .section-head h2 {
+        font-size: 20px;
+    }
+
+    .form-box,
+    .table-box {
+        padding: 16px;
+    }
+
+    /* Label "Batas pengeluaran per bulan" tidak lagi pecah 3 baris di samping input bulan. */
+    .budget-form {
+        grid-template-columns: 1fr;
+    }
+
+    .filter-cari {
+        grid-column: auto;
+    }
+
+    /* Kotak anggaran & grafik bertumpuk: cukup margin bawah kotak, tanpa gap grid tambahan. */
+    .two-col {
+        row-gap: 0;
+    }
+
+    .form-actions {
+        flex-direction: column;
     }
 }

@@ -75,6 +75,12 @@ function applyResult(result) {
 
     renderKategoriOptions();
     document.getElementById('bannerSementara').hidden = !result.penyimpanan_sementara;
+
+    // Transaksi yang sedang diedit hilang (dihapus di tab lain / data demo direset):
+    // jangan biarkan form tetap di mode edit untuk transaksi yang sudah tidak ada.
+    if (state.editId !== null && !state.transactions.some(trx => trx.id === state.editId)) {
+        resetForm();
+    }
     renderSummary(result.summary || {});
     renderFiltered();
     renderBudget();
@@ -120,22 +126,61 @@ function renderSummary(summary) {
     document.getElementById('saldoAkhir').textContent = formatRupiah(summary.saldo_akhir);
 }
 
+/** Nilai filter Riwayat Transaksi. Nama kunci sama dengan parameter export CSV di backend. */
+function getFilter() {
+    return {
+        cari: document.getElementById('filterCari').value.trim(),
+        jenis: document.getElementById('filterJenis').value,
+        kategori: document.getElementById('filterKategori').value,
+        dari: document.getElementById('filterDari').value,
+        sampai: document.getElementById('filterSampai').value,
+    };
+}
+
+function filterAktif(filter = getFilter()) {
+    return Object.values(filter).some(nilai => nilai !== '');
+}
+
+function rentangTerbalik(filter = getFilter()) {
+    return filter.dari !== '' && filter.sampai !== '' && filter.dari > filter.sampai;
+}
+
 function getFilteredTransactions() {
-    const dari = document.getElementById('filterDari').value;
-    const sampai = document.getElementById('filterSampai').value;
-    const kategori = document.getElementById('filterKategori').value;
+    const { cari, jenis, kategori, dari, sampai } = getFilter();
+    const kataKunci = cari.toLocaleLowerCase('id-ID');
 
     return state.transactions
+        .filter(item => !kataKunci || String(item.keterangan || '').toLocaleLowerCase('id-ID').includes(kataKunci))
+        .filter(item => !jenis || item.jenis === jenis)
         .filter(item => !dari || item.tanggal >= dari)
         .filter(item => !sampai || item.tanggal <= sampai)
-        .filter(item => !kategori || item.kategori === kategori)
+        .filter(item => !kategori || (item.kategori || 'Lain-lain') === kategori)
         .sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.id - a.id);
 }
 
 function renderFiltered() {
+    // Batasi pilihan tanggal agar "Sampai" tidak bisa dipilih lebih awal dari "Dari".
+    const { dari, sampai } = getFilter();
+    document.getElementById('filterSampai').min = dari;
+    document.getElementById('filterDari').max = sampai;
+
     const data = getFilteredTransactions();
     renderTable(data);
     renderChart(data);
+    renderInfoFilter(data);
+}
+
+function renderInfoFilter(data) {
+    const info = document.getElementById('infoFilter');
+    const total = state.transactions.length;
+
+    if (rentangTerbalik()) {
+        info.textContent = 'Tanggal "Dari" lebih besar dari "Sampai". Perbaiki rentang tanggal filter.';
+        info.classList.add('peringatan');
+        return;
+    }
+    info.classList.remove('peringatan');
+    info.textContent = total > 0 && filterAktif() ? `Menampilkan ${data.length} dari ${total} transaksi.` : '';
 }
 
 function renderTable(data) {
@@ -143,10 +188,13 @@ function renderTable(data) {
     tbody.innerHTML = '';
 
     if (data.length === 0) {
-        const pesan = state.transactions.length === 0
-            ? 'Belum ada transaksi. Tambahkan transaksi pertama Anda lewat form di atas.'
-            : 'Tidak ada transaksi yang cocok.';
-        tbody.innerHTML = `<tr><td colspan="6" class="muted">${pesan}</td></tr>`;
+        let pesan = 'Tidak ada transaksi yang cocok dengan filter.';
+        if (state.transactions.length === 0) {
+            pesan = 'Belum ada transaksi. Tambahkan transaksi pertama Anda lewat form di atas.';
+        } else if (rentangTerbalik()) {
+            pesan = 'Rentang tanggal tidak valid: "Dari tanggal" lebih besar dari "Sampai tanggal".';
+        }
+        tbody.innerHTML = `<tr><td colspan="6" class="muted">${escapeHtml(pesan)}</td></tr>`;
         return;
     }
 
@@ -222,6 +270,13 @@ function renderChart(data) {
 
     const grafik = dataGrafik(data);
     kosongEl.hidden = !grafik.kosong;
+    canvas.hidden = false;
+    if (grafik.kosong) {
+        const adaPengeluaran = state.transactions.some(item => item.jenis === 'pengeluaran');
+        kosongEl.innerHTML = adaPengeluaran && filterAktif()
+            ? '<strong>Tidak ada pengeluaran</strong><span>pada filter yang dipilih</span>'
+            : '<strong>Belum ada pengeluaran</strong><span>Rp 0</span>';
+    }
 
     // Saat kosong legenda & tooltip dimatikan agar pesan tepat di tengah lingkaran abu-abu.
     const plugins = {
@@ -444,16 +499,74 @@ document.getElementById('tableBody').addEventListener('click', event => {
     }
 });
 
-['filterDari', 'filterSampai', 'filterKategori'].forEach(id => {
-    document.getElementById(id).addEventListener('change', renderFiltered);
+document.getElementById('formTransaksi').addEventListener('keydown', event => {
+    if (event.key === 'Escape' && state.editId !== null) {
+        resetForm();
+    }
 });
 
+['filterDari', 'filterSampai', 'filterKategori', 'filterJenis'].forEach(id => {
+    document.getElementById(id).addEventListener('change', renderFiltered);
+});
+document.getElementById('filterCari').addEventListener('input', renderFiltered);
+
 document.getElementById('btnResetFilter').addEventListener('click', () => {
-    document.getElementById('filterDari').value = '';
-    document.getElementById('filterSampai').value = '';
-    document.getElementById('filterKategori').value = '';
+    ['filterCari', 'filterJenis', 'filterDari', 'filterSampai', 'filterKategori'].forEach(id => {
+        document.getElementById(id).value = '';
+    });
     renderFiltered();
 });
+
+/**
+ * Export CSV mengikuti filter yang sedang aktif. File dibuat backend (escape kutip, koma,
+ * baris baru, dan pencegahan formula injection), lalu diunduh lewat Blob.
+ */
+async function exportCsv() {
+    const filter = getFilter();
+    if (rentangTerbalik(filter)) {
+        alert('Rentang tanggal filter tidak valid. Perbaiki dulu sebelum export.');
+        return;
+    }
+    if (getFilteredTransactions().length === 0) {
+        alert('Tidak ada transaksi untuk diekspor.');
+        return;
+    }
+
+    const params = new URLSearchParams({ action: 'export' });
+    Object.entries(filter).forEach(([kunci, nilai]) => {
+        if (nilai !== '') {
+            params.set(kunci, nilai);
+        }
+    });
+
+    await denganTombol(document.getElementById('btnExportCsv'), async () => {
+        try {
+            const response = await fetch(`${apiUrl}?${params}`);
+            if (!response.ok) {
+                const result = await response.json().catch(() => null);
+                throw new Error((result && result.message) || `Export gagal (HTTP ${response.status}).`);
+            }
+
+            // blob(), bukan text(): text() membuang BOM UTF-8 yang dibutuhkan Excel.
+            const blob = await response.blob();
+            const cocok = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') || '');
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = cocok ? cocok[1] : `riwayat-transaksi-${tanggalLokal()}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        } catch (error) {
+            console.error(error);
+            alert(error instanceof TypeError
+                ? 'Tidak bisa terhubung ke server. Periksa koneksi internet lalu coba lagi.'
+                : error.message);
+        }
+    });
+}
+
+document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
 
 document.getElementById('tanggal').value = tanggalLokal();
 fetchTransactions();

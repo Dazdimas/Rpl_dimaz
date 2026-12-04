@@ -265,6 +265,38 @@ uji('preflight Origin frontend -> 204', function () use ($api, $frontend) {
     benar(str_contains($r['headers']['access-control-allow-methods'] ?? '', 'DELETE'), 'DELETE tidak diizinkan');
 });
 uji('Origin asing -> 403', fn() => sama(403, http('GET', $api, null, ['Origin' => 'https://evil.example'])['status']));
+uji('P13: POST keterangan berisi baris baru/NUL disimpan sebagai satu baris', function () use ($api) {
+    $r = kirimJson('POST', $api, transaksiValid(['keterangan' => "Makan\nsiang\x00"]));
+    sama(200, $r['status']);
+    sama('Makan siang', end($r['json']['data'])['keterangan']);
+    http('DELETE', "$api?id=" . end($r['json']['data'])['id']);
+});
+uji('P13: export CSV -> text/csv sebagai lampiran', function () use ($api, $frontend) {
+    kirimJson('POST', $api, transaksiValid(['keterangan' => '=1+1, "kopi"', 'jenis' => 'pengeluaran']));
+    kirimJson('POST', $api, transaksiValid(['keterangan' => 'Gaji', 'jenis' => 'pemasukan', 'kategori' => 'Gaji', 'nominal' => 100000]));
+    $r = http('GET', "$api?action=export", null, $frontend);
+    sama(200, $r['status']);
+    benar(str_starts_with($r['headers']['content-type'] ?? '', 'text/csv'), 'Content-Type bukan text/csv');
+    benar(str_contains($r['headers']['content-disposition'] ?? '', 'attachment; filename="riwayat-transaksi-'), 'Content-Disposition salah');
+    benar(str_contains($r['headers']['access-control-expose-headers'] ?? '', 'Content-Disposition'), 'nama file tidak bisa dibaca frontend');
+    sama(3, substr_count($r['body'], "\r\n"), 'jumlah baris (header + 2 transaksi):');
+});
+uji('P13: export CSV menetralkan rumus dan mengutip koma/kutip', function () use ($api) {
+    $r = http('GET', "$api?action=export&jenis=pengeluaran");
+    benar(str_contains($r['body'], '"\'=1+1, ""kopi"""'), 'sel CSV tidak aman: ' . $r['body']);
+});
+uji('P13: export CSV mengikuti filter cari & jenis', function () use ($api) {
+    $r = http('GET', "$api?action=export&cari=GAJI&jenis=pemasukan");
+    sama(2, substr_count($r['body'], "\r\n"), 'header + 1 transaksi:');
+    benar(str_contains($r['body'], ',Gaji,100000'), 'baris gaji tidak ada');
+});
+uji('P13: export CSV filter jenis tidak valid -> 400', fn() => sama(400, http('GET', "$api?action=export&jenis=hadiah")['status']));
+uji('P13: export CSV tanpa data hanya berisi header', function () use ($api) {
+    foreach (http('GET', $api)['json']['data'] as $item) {
+        http('DELETE', "$api?id={$item['id']}");
+    }
+    sama("\xEF\xBB\xBFTanggal,Jenis,Kategori,Keterangan,Nominal\r\n", http('GET', "$api?action=export")['body']);
+});
 uji('halaman status backend tampil', function () use ($base) {
     $r = http('GET', "$base/index.php");
     sama(200, $r['status']);

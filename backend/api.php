@@ -114,6 +114,19 @@ $db = bacaData();
 $action = $_GET['action'] ?? '';
 $id = validasiBilangan($_GET['id'] ?? null, 1, PHP_INT_MAX) ?? 0;
 
+// GET api.php?action=export[&cari=&jenis=&kategori=&dari=&sampai=] -> unduh riwayat transaksi (.csv)
+if (($method === 'GET' || $method === 'HEAD') && $action === 'export') {
+    $filter = validasiAtauTolak('validasiFilter', $_GET);
+    $baris = filterTransaksi($db['transactions'], $filter);
+
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="riwayat-transaksi-' . date('Y-m-d') . '.csv"');
+    header('Access-Control-Expose-Headers: Content-Disposition');
+    catatLog('INFO', 'transaksi.diekspor', ['jumlah' => count($baris)]);
+    echo buatCsv($baris);
+    exit;
+}
+
 // HEAD dipakai uptime monitor/health check; jawab seperti GET (body dibuang oleh server).
 if ($method === 'GET' || $method === 'HEAD') {
     kirimSemua($db);
