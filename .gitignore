@@ -10,7 +10,7 @@ storage/*
 backend/data.json
 backend/data_storage.json
 *.log
-!docs/bukti/deploy/vercel_build.log
+!docs/bukti/P09_Catatan_Deploy/vercel_build.log
 
 # Hasil build
 dist/

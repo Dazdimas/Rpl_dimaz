@@ -11,7 +11,7 @@ Aplikasi web untuk mencatat pemasukan dan pengeluaran harian, memantau saldo, da
 
 > ✅ Aplikasi sudah online di Vercel dan dapat langsung dicoba dalam **mode demo**. Data demo bersifat sementara, jadi gunakan data contoh, bukan data keuangan asli.
 
-![Tampilan aplikasi Pencatat Keuangan](docs/tampilan_aplikasi.png)
+![Tampilan aplikasi Pencatat Keuangan](docs/bukti/P09_Screenshot_Tampilan_Awal_Web.png)
 
 ---
 
@@ -56,7 +56,7 @@ Saldo akhir = Saldo awal + Total pemasukan − Total pengeluaran
 ├── tests/        Test unit, integrasi, dan pemindaian keamanan
 ├── scripts/      Build paket dan smoke test
 ├── storage/      Data runtime lokal (tidak di-commit)
-└── docs/         Dokumentasi proyek
+└── docs/         Dokumentasi: laporan/, bukti/, presentasi/ (indeks di docs/README.md)
 ```
 
 ## 💻 Instalasi & Menjalankan Secara Lokal

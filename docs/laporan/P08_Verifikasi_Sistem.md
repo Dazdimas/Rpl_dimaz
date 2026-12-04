@@ -12,7 +12,7 @@ Alur: **Fresh clone → Pull Request → Install → Run → Build → Deploy**
 | Run | ✅ Terverifikasi | Backend dan frontend berjalan |
 | Build | ✅ Terverifikasi | 7 file di `dist/keuangan-demo` |
 | Deploy demo lokal | ✅ Terverifikasi | Smoke test 5/5, E2E 13/13 |
-| Unit test | ✅ **ALL PASSED, 60/60** | [`build_dan_test.txt`](bukti/build_dan_test.txt) |
+| Unit test | ✅ **ALL PASSED, 60/60** | [`P08_Log_Build_dan_Test.txt`](../bukti/P08_Log_Build_dan_Test.txt) |
 
 > **Yang masih harus dilakukan:** setelah PR dibuat, ulangi bagian 3 dari clone GitHub yang sebenarnya, lalu isi tabel di bagian 4. Baru setelah itu fresh clone bisa dinyatakan terverifikasi penuh.
 
@@ -50,7 +50,7 @@ $ php tests/security_scan.php
 Ringkasan: 18 PASS, 0 FAIL, 1 OPEN (total 19)
 ```
 
-`OPEN` adalah SEC-19, yaitu login yang belum ada. Lihat [Laporan Keamanan](LAPORAN_KEAMANAN.md#4-risiko-yang-masih-terbuka).
+`OPEN` adalah SEC-19, yaitu login yang belum ada. Lihat [Laporan Keamanan](P08_Laporan_Keamanan.md#4-risiko-yang-masih-terbuka).
 
 ### Build
 
@@ -73,11 +73,11 @@ SMOKE TEST PASS
 
 ### E2E di browser (Microsoft Edge headless)
 
-Hasil 13/13 PASS, mencakup: muat data, saldo, grafik, tambah, payload XSS sebagai teks, edit, filter, batas anggaran, hapus, data tetap ada setelah muat ulang, dan tanpa error konsol. Rincian: [`smoke_dan_e2e.txt`](bukti/smoke_dan_e2e.txt).
+Hasil 13/13 PASS, mencakup: muat data, saldo, grafik, tambah, payload XSS sebagai teks, edit, filter, batas anggaran, hapus, data tetap ada setelah muat ulang, dan tanpa error konsol. Rincian: [`P08_Hasil_Smoke_dan_E2E_Test.txt`](../bukti/P08_Hasil_Smoke_dan_E2E_Test.txt).
 
 Skrip E2E memakai Puppeteer dan dijalankan di luar repo, jadi **tidak termasuk** dalam `php tests/run_tests.php`. Bagian 3 memakai pemeriksaan manual sebagai gantinya.
 
-![Tampilan demo saat uji E2E: payload XSS tampil sebagai teks di tabel](bukti/tampilan_demo.png)
+![Tampilan demo saat uji E2E: payload XSS tampil sebagai teks di tabel](../bukti/P08_Screenshot_Tampilan_Demo_E2E.png)
 
 ## 3. Checklist Verifikasi dari Awal
 

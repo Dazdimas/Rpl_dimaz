@@ -4,7 +4,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/). Berla
 
 ## [1.2.0] - 2026-12-04 - Perbaikan Bug & Fitur Kecil (Pertemuan 13)
 
-Rincian temuan dan bukti: [Laporan Pertemuan 13](docs/LAPORAN_P13.md).
+Rincian temuan dan bukti: [Laporan Pertemuan 13](docs/laporan/P13_Laporan_Project_Review.md).
 
 ### Ditambahkan
 
@@ -41,7 +41,7 @@ Rincian temuan dan bukti: [Laporan Pertemuan 13](docs/LAPORAN_P13.md).
 
 ### Keamanan
 
-Kode `SEC-xx` merujuk ke [Laporan Keamanan](docs/LAPORAN_KEAMANAN.md).
+Kode `SEC-xx` merujuk ke [Laporan Keamanan](docs/laporan/P08_Laporan_Keamanan.md).
 
 - **CORS `*` diganti daftar izin origin**, dan permintaan dari origin lain ditolak server dengan HTTP 403 (SEC-01 s.d. SEC-04).
 - **Endpoint tulis hanya menerima `application/json`**, sehingga form/`text/plain` lintas situs tidak bisa memicu CSRF (SEC-03).
@@ -60,7 +60,7 @@ Kode `SEC-xx` merujuk ke [Laporan Keamanan](docs/LAPORAN_KEAMANAN.md).
 - `tests/security_scan.php`: pemindai keamanan dengan 19 pemeriksaan yang bisa diulang.
 - `scripts/build.php` dan `scripts/smoke_test.php`: build paket demo dan pemeriksaan demo yang berjalan.
 - Variabel lingkungan `KEUANGAN_DATA_FILE`, `KEUANGAN_LOG_FILE`, `KEUANGAN_ALLOWED_ORIGINS`.
-- Dokumen `docs/LAPORAN_KEAMANAN.md`, `docs/LOG_DAN_ERROR.md`, `docs/VERIFIKASI.md`, dan folder `docs/bukti/`.
+- Dokumen `docs/laporan/P08_Laporan_Keamanan.md`, `docs/laporan/P08_Log_dan_Error.md`, `docs/laporan/P08_Verifikasi_Sistem.md`, dan folder `docs/bukti/`.
 
 ### Diubah (perlu diperhatikan)
 
@@ -75,7 +75,7 @@ Kode `SEC-xx` merujuk ke [Laporan Keamanan](docs/LAPORAN_KEAMANAN.md).
 
 ### Belum Ditangani
 
-- **Autentikasi & otorisasi belum ada (SEC-19).** Aplikasi hanya aman dijalankan di `localhost`. Lihat [risiko terbuka](docs/LAPORAN_KEAMANAN.md#4-risiko-yang-masih-terbuka).
+- **Autentikasi & otorisasi belum ada (SEC-19).** Aplikasi hanya aman dijalankan di `localhost`. Lihat [risiko terbuka](docs/laporan/P08_Laporan_Keamanan.md#4-risiko-yang-masih-terbuka).
 
 ## [1.0.0] - 2026-10-29
 

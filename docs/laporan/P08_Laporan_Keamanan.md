@@ -6,7 +6,7 @@
 | **Branch / commit dasar** | `php-keuangan` / `b26ab75` (kini tersimpan sebagai tag `arsip/php-keuangan`) |
 | **Tanggal uji** | 5 November 2026 |
 | **Lingkungan** | Windows 11, PHP 8.2.12 (XAMPP), Microsoft Edge headless |
-| **Perubahan terkait** | [CHANGELOG.md](../CHANGELOG.md), versi 1.1.0 |
+| **Perubahan terkait** | [CHANGELOG.md](../../CHANGELOG.md), versi 1.1.0 |
 
 ## 1. Ringkasan
 
@@ -19,7 +19,7 @@ Kode awal gagal pada 16 dari 19 pemeriksaan. Setelah perbaikan, seluruh 16 temua
 | OPEN (risiko diketahui) | 1 | **1** |
 | Total pemeriksaan | 19 | 19 |
 
-Bukti mentah: [`scan_sebelum.txt`](bukti/scan_sebelum.txt), [`scan_sesudah.txt`](bukti/scan_sesudah.txt), [`reproduksi_versi_lama.txt`](bukti/reproduksi_versi_lama.txt).
+Bukti mentah: [`P08_Scan_Keamanan_Sebelum.txt`](../bukti/P08_Scan_Keamanan_Sebelum.txt), [`P08_Scan_Keamanan_Sesudah.txt`](../bukti/P08_Scan_Keamanan_Sesudah.txt), [`P08_Log_Reproduksi_Versi_Lama.txt`](../bukti/P08_Log_Reproduksi_Versi_Lama.txt).
 
 ## 2. Metode dan Batasannya
 
@@ -58,7 +58,7 @@ php tests/security_scan.php
 | SEC-11 | Sedang | Nominal `"12abc"`, `"1e30"`, `[5]`, `true`, `1.5` lolos | 6 dari 8 lolos | Validasi tipe dan rentang | 8 dari 8 ditolak |
 | SEC-12 | Sedang | Keterangan tanpa batas panjang | 1 MB diterima | Batas 255 karakter, body 16 KB | HTTP 413 |
 | SEC-17 | Sedang | CDN tanpa SRI, tanpa CSP, ada field tanpa escape | 3 masalah | SRI, CSP, escape | Lengkap |
-| SEC-18 | Sedang | Tidak ada log aktivitas | Tidak ada log | [Log aman](LOG_DAN_ERROR.md) | Bebas data sensitif |
+| SEC-18 | Sedang | Tidak ada log aktivitas | Tidak ada log | [Log aman](P08_Log_dan_Error.md) | Bebas data sensitif |
 | SEC-07 | Rendah | Tanggal mustahil `2026-99-99` diterima | HTTP 200 | Validasi `checkdate` | HTTP 400 |
 | SEC-13 | Rendah | Header keamanan tidak ada | 4 header kurang | Header ditambahkan | Lengkap |
 | SEC-14 | Rendah | Versi PHP diumumkan | `PHP/8.2.12` | `X-Powered-By` dihapus | Tidak ada |

@@ -51,13 +51,16 @@ Rpl_dimaz/
 │   └── .htaccess                Menolak akses langsung lewat web
 │
 ├── docs/                        DOKUMENTASI
-│   ├── ARSITEKTUR_KODE.md       Dokumen ini
-│   ├── LAPORAN_KEAMANAN.md      Hasil uji keamanan sebelum dan sesudah perbaikan
-│   ├── LAPORAN_BUG_DAN_ERROR.md Temuan audit pasca-deploy
-│   ├── LOG_DAN_ERROR.md         Aturan log aman dan analisis penyebab error
-│   ├── VERIFIKASI.md            Catatan verifikasi fitur
-│   ├── presentasi/              Slide presentasi HTML
-│   └── bukti/                   Screenshot, log test, log deploy, video demo
+│   ├── README.md                Indeks seluruh laporan dan bukti (P08 s.d. P13)
+│   ├── laporan/                 Laporan per pertemuan (P08_..., P10_..., P12_..., P13_...)
+│   │   ├── P08_Laporan_Keamanan.md        Hasil uji keamanan sebelum dan sesudah perbaikan
+│   │   ├── P08_Log_dan_Error.md           Aturan log aman dan analisis penyebab error
+│   │   ├── P08_Verifikasi_Sistem.md       Catatan verifikasi fitur
+│   │   ├── P10_Laporan_Bug_dan_Error.md   Temuan audit pasca-deploy
+│   │   ├── P12_Arsitektur_Kode.md         Dokumen ini
+│   │   └── P13_Laporan_Project_Review.md  Finding bug, fixing bug, fitur kecil V1.2
+│   ├── presentasi/              Slide presentasi HTML + preview tampilan
+│   └── bukti/                   Screenshot, log test, log deploy, video demo (berawalan Pxx_)
 │
 ├── README.md                    Gambaran proyek, live demo, cara menjalankan
 ├── CHANGELOG.md                 Riwayat perubahan per versi
@@ -154,7 +157,7 @@ push ──► [200 Unit Tests] ──lulus──► [Build] ──lulus──�
 - **Build:** `php scripts/build.php` (lint, 200 UT, test integrasi, pindai keamanan, rakit paket).
 - **Deploy ke Vercel:** men-deploy backend lalu frontend dengan Vercel CLI. Job ini butuh secret `VERCEL_TOKEN`; jika secret belum diatur, job memberi peringatan dan melewati deploy.
 
-Bukti alur ini ada di `docs/bukti/p11_1_cicd_failed.png` (run merah, deploy terblokir) dan `docs/bukti/p11_2_cicd_passed.png` (run hijau).
+Bukti alur ini ada di `docs/bukti/P11_01_Screenshot_CICD_GitHub_Failed.png` (run merah, deploy terblokir) dan `docs/bukti/P11_04_Screenshot_CICD_GitHub_Passed.png` (run hijau).
 
 ### 2.5 Alur satu request: menambah transaksi
 
