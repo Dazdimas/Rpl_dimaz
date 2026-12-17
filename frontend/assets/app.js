@@ -7,6 +7,11 @@ const state = {
     editId: null,
 };
 
+const KUNCI_TOKEN = 'keuangan_token';
+
+/** Token sesi login; null berarti belum masuk. */
+let token = localStorage.getItem(KUNCI_TOKEN);
+
 let chart = null;
 
 class ApiError extends Error {
@@ -16,10 +21,16 @@ class ApiError extends Error {
     }
 }
 
-async function request(url, options = {}) {
-    // Content-Type JSON hanya untuk request ber-body. Pada GET header ini memicu
-    // preflight CORS yang tidak perlu (satu round-trip tambahan ke backend).
-    const headers = options.body ? { 'Content-Type': 'application/json' } : {};
+/** fetch() dengan token sesi. Respons 401 untuk sesi yang sedang aktif mengembalikan ke halaman login. */
+async function kirim(url, options = {}) {
+    const tokenDipakai = token;
+    const headers = {};
+    if (options.body) {
+        headers['Content-Type'] = 'application/json';
+    }
+    if (tokenDipakai) {
+        headers.Authorization = `Bearer ${tokenDipakai}`;
+    }
 
     let response;
     try {
@@ -27,6 +38,21 @@ async function request(url, options = {}) {
     } catch (error) {
         throw new ApiError('Tidak bisa terhubung ke server. Periksa koneksi internet lalu coba lagi.', 0);
     }
+
+    // Pengguna sudah logout/ganti akun selagi request berjalan: jangan tampilkan data akun sebelumnya.
+    if (tokenDipakai !== token) {
+        throw new ApiError('Sesi sudah berganti.', 401);
+    }
+    if (response.status === 401 && tokenDipakai) {
+        akhiriSesi('Sesi Anda sudah habis. Silakan masuk lagi.');
+        throw new ApiError('Sesi sudah habis.', 401);
+    }
+
+    return response;
+}
+
+async function request(url, options = {}) {
+    const response = await kirim(url, options);
 
     let result = null;
     try {
@@ -39,12 +65,24 @@ async function request(url, options = {}) {
         throw new ApiError(`Server memberi respons yang tidak terduga (HTTP ${response.status}). Coba lagi beberapa saat lagi.`, response.status);
     }
 
+    if ('penyimpanan_sementara' in result) {
+        document.getElementById('bannerSementara').hidden = !result.penyimpanan_sementara;
+    }
+
     if (!response.ok || !result.success) {
         const ref = result.ref ? ` (kode referensi: ${result.ref})` : '';
         throw new ApiError((result.message || 'Permintaan ke backend gagal.') + ref, response.status);
     }
 
     return result;
+}
+
+/** Error 401 tidak perlu alert: halaman login sudah tampil beserta pesannya. */
+function tampilkanError(error, awalan = '') {
+    console.error(error);
+    if (error.status !== 401) {
+        alert(awalan + error.message);
+    }
 }
 
 /** Tanggal lokal perangkat (bukan UTC) dalam format YYYY-MM-DD. */
@@ -74,7 +112,6 @@ function applyResult(result) {
     state.budgetBulanan = Number(result.budget_bulanan) || 0;
 
     renderKategoriOptions();
-    document.getElementById('bannerSementara').hidden = !result.penyimpanan_sementara;
 
     // Transaksi yang sedang diedit hilang (dihapus di tab lain / data demo direset):
     // jangan biarkan form tetap di mode edit untuk transaksi yang sudah tidak ada.
@@ -93,15 +130,14 @@ async function fetchTransactions() {
         applyResult(await request(apiUrl));
         dataPernahDimuat = true;
     } catch (error) {
-        console.error(error);
-        if (!dataPernahDimuat) {
+        if (!dataPernahDimuat && error.status !== 401) {
             // Tanpa ini tabel dan grafik tetap kosong putih saat backend tidak bisa dihubungi.
             document.getElementById('tableBody').innerHTML =
                 '<tr><td colspan="6" class="muted">Data gagal dimuat dari server. Muat ulang halaman untuk mencoba lagi.</td></tr>';
             renderChart([]);
             renderBudget();
         }
-        alert(`Gagal mengambil data dari backend. ${error.message}`);
+        tampilkanError(error, 'Gagal mengambil data dari backend. ');
     }
 }
 
@@ -402,11 +438,10 @@ async function deleteTransaction(id) {
             resetForm();
         }
     } catch (error) {
-        console.error(error);
         if (error.status === 404) {
             await fetchTransactions();
         }
-        alert(error.message);
+        tampilkanError(error);
     }
 }
 
@@ -446,7 +481,6 @@ async function submitTransaction(event) {
             resetForm();
             alert(result.message);
         } catch (error) {
-            console.error(error);
             if (isEdit && error.status === 404) {
                 // Transaksi sudah tidak ada (dihapus/data demo direset): keluar dari mode edit.
                 resetForm();
@@ -454,7 +488,7 @@ async function submitTransaction(event) {
                 alert('Transaksi yang diedit sudah tidak ada. Data telah dimuat ulang.');
                 return;
             }
-            alert(error.message);
+            tampilkanError(error);
         }
     });
 }
@@ -478,8 +512,7 @@ async function submitBudget(event) {
             document.getElementById('budgetBulanan').blur();
             applyResult(result);
         } catch (error) {
-            console.error(error);
-            alert(error.message);
+            tampilkanError(error);
         }
     });
 }
@@ -510,10 +543,14 @@ document.getElementById('formTransaksi').addEventListener('keydown', event => {
 });
 document.getElementById('filterCari').addEventListener('input', renderFiltered);
 
-document.getElementById('btnResetFilter').addEventListener('click', () => {
+function kosongkanFilter() {
     ['filterCari', 'filterJenis', 'filterDari', 'filterSampai', 'filterKategori'].forEach(id => {
         document.getElementById(id).value = '';
     });
+}
+
+document.getElementById('btnResetFilter').addEventListener('click', () => {
+    kosongkanFilter();
     renderFiltered();
 });
 
@@ -541,10 +578,10 @@ async function exportCsv() {
 
     await denganTombol(document.getElementById('btnExportCsv'), async () => {
         try {
-            const response = await fetch(`${apiUrl}?${params}`);
+            const response = await kirim(`${apiUrl}?${params}`);
             if (!response.ok) {
                 const result = await response.json().catch(() => null);
-                throw new Error((result && result.message) || `Export gagal (HTTP ${response.status}).`);
+                throw new ApiError((result && result.message) || `Export gagal (HTTP ${response.status}).`, response.status);
             }
 
             // blob(), bukan text(): text() membuang BOM UTF-8 yang dibutuhkan Excel.
@@ -558,15 +595,147 @@ async function exportCsv() {
             link.remove();
             setTimeout(() => URL.revokeObjectURL(link.href), 1000);
         } catch (error) {
-            console.error(error);
-            alert(error instanceof TypeError
-                ? 'Tidak bisa terhubung ke server. Periksa koneksi internet lalu coba lagi.'
-                : error.message);
+            tampilkanError(error);
         }
     });
 }
 
 document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
 
+// ---------------------------------------------------------------- Akun: daftar, masuk, keluar
+
+let modeDaftar = false;
+
+/** Menampilkan salah satu dari: 'memuat', 'auth' (login/daftar), atau 'app'. */
+function tampilkanView(nama) {
+    document.getElementById('memuat').hidden = nama !== 'memuat';
+    document.getElementById('viewAuth').hidden = nama !== 'auth';
+    document.getElementById('viewApp').hidden = nama !== 'app';
+    document.getElementById('userBox').hidden = nama !== 'app';
+}
+
+function tampilkanPesanAuth(pesan) {
+    const el = document.getElementById('authPesan');
+    el.textContent = pesan;
+    el.hidden = pesan === '';
+}
+
+function aturModeAuth(daftar) {
+    modeDaftar = daftar;
+    const aksi = daftar ? 'Daftar' : 'Masuk';
+    document.getElementById('authJudul').textContent = daftar ? 'Daftar Akun' : 'Masuk';
+    document.getElementById('btnAuth').textContent = aksi;
+    document.getElementById('authTanya').textContent = daftar ? 'Sudah punya akun?' : 'Belum punya akun?';
+    document.getElementById('btnGantiAuth').textContent = daftar ? 'Masuk' : 'Daftar';
+    document.getElementById('authUlangiBox').hidden = !daftar;
+    document.getElementById('authUlangi').required = daftar;
+    document.getElementById('authPetunjuk').hidden = !daftar;
+    document.getElementById('authPassword').autocomplete = daftar ? 'new-password' : 'current-password';
+    document.getElementById('authPassword').value = '';
+    document.getElementById('authUlangi').value = '';
+    tampilkanPesanAuth('');
+}
+
+async function masukKeAplikasi(user) {
+    document.getElementById('userNama').textContent = user.username;
+    tampilkanView('app');
+    await fetchTransactions();
+}
+
+/** Membuang token dan semua data akun dari halaman, lalu menampilkan form login. */
+function akhiriSesi(pesan = '') {
+    // Tab lain mungkin sudah masuk dengan akun berbeda; token miliknya jangan ikut dihapus.
+    if (localStorage.getItem(KUNCI_TOKEN) === token) {
+        localStorage.removeItem(KUNCI_TOKEN);
+    }
+    token = null;
+    dataPernahDimuat = false;
+
+    resetForm();
+    kosongkanFilter();
+    document.getElementById('bulanBudget').value = '';
+    document.getElementById('userNama').textContent = '';
+    applyResult({ kategori: state.kategori });
+
+    aturModeAuth(false);
+    tampilkanPesanAuth(pesan);
+    tampilkanView('auth');
+}
+
+async function submitAuth(event) {
+    event.preventDefault();
+
+    const username = document.getElementById('authUsername').value.trim();
+    const password = document.getElementById('authPassword').value;
+    const daftar = modeDaftar;
+
+    tampilkanPesanAuth('');
+    if (daftar && password !== document.getElementById('authUlangi').value) {
+        tampilkanPesanAuth('Kedua password tidak sama.');
+        document.getElementById('authUlangi').focus();
+        return;
+    }
+
+    await denganTombol(document.getElementById('btnAuth'), async () => {
+        // Token lama (server sempat tidak terjangkau) tidak boleh ikut terkirim saat masuk.
+        token = null;
+        try {
+            const result = await request(`${apiUrl}?action=${daftar ? 'register' : 'login'}`, {
+                method: 'POST',
+                body: JSON.stringify({ username, password }),
+            });
+
+            token = result.token;
+            localStorage.setItem(KUNCI_TOKEN, token);
+            aturModeAuth(false);
+            document.getElementById('authUsername').value = '';
+            await masukKeAplikasi(result.user);
+        } catch (error) {
+            console.error(error);
+            const akunMungkinTerhapus = !daftar && error.status === 401
+                && !document.getElementById('bannerSementara').hidden;
+            tampilkanPesanAuth(error.message
+                + (akunMungkinTerhapus ? ' Pada mode demo akun bisa terhapus; jika begitu, silakan daftar lagi.' : ''));
+        }
+    });
+}
+
+async function logout() {
+    await denganTombol(document.getElementById('btnLogout'), async () => {
+        try {
+            await request(`${apiUrl}?action=logout`, { method: 'POST' });
+        } catch (error) {
+            if (error.status !== 401) {
+                // Token di server masih berlaku: jangan mengaku sudah keluar.
+                tampilkanError(error, 'Logout gagal. ');
+                return;
+            }
+        }
+        akhiriSesi();
+    });
+}
+
+document.getElementById('formAuth').addEventListener('submit', submitAuth);
+document.getElementById('btnGantiAuth').addEventListener('click', () => aturModeAuth(!modeDaftar));
+document.getElementById('btnLogout').addEventListener('click', logout);
+
+async function mulai() {
+    const tokenAwal = token;
+    tampilkanView(token ? 'memuat' : 'auth');
+    try {
+        // Tanpa token jawabannya 401, tetapi tetap memberi tahu apakah server memakai mode demo.
+        const { user } = await request(`${apiUrl}?action=me`);
+        await masukKeAplikasi(user);
+    } catch (error) {
+        // Pengguna bisa saja sudah masuk lewat form selagi request ini berjalan.
+        if (error.status !== 401 && token === tokenAwal) {
+            console.error(error);
+            // Token tidak dibuang: setelah server bisa dihubungi, muat ulang halaman langsung masuk lagi.
+            tampilkanView('auth');
+            tampilkanPesanAuth(`${error.message} Muat ulang halaman untuk mencoba lagi.`);
+        }
+    }
+}
+
 document.getElementById('tanggal').value = tanggalLokal();
-fetchTransactions();
+mulai();

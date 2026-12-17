@@ -1,0 +1,11 @@
+{
+    "files.exclude": {
+        "**/.vercel": true,
+        "**/.env.local": true,
+        "**/.env.example": true,
+        "**/.vercelignore": true,
+        "**/.gitignore": true,
+        "storage": true,
+        "**/dist": true
+    }
+}

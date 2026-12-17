@@ -2,6 +2,27 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/). Berlaku untuk codebase PHP di branch `utama` (sebelumnya `main` dan `php-keuangan`).
 
+## [1.3.0] - 2026-12-17 - Daftar Akun & Login
+
+### Ditambahkan
+
+- **Daftar akun, login, dan logout.** Akun disimpan di `users.json` dengan `password_hash()`; sesi memakai token acak yang berlaku 7 hari, dan server hanya menyimpan hash token-nya.
+- Endpoint `POST ?action=register`, `POST ?action=login`, `POST ?action=logout`, dan `GET ?action=me`.
+- Tampilan Masuk/Daftar, nama pengguna, dan tombol Logout di header.
+- 40 unit test (total **270 UT**) dan 21 test integrasi (total **96**) untuk akun, sesi, akses tanpa token, dan isolasi data.
+- `.vscode/settings.json` untuk menyembunyikan file konfigurasi dari Explorer.
+
+### Diubah (perlu diperhatikan)
+
+- **Semua endpoint data dan export CSV wajib header `Authorization: Bearer <token>`**; tanpa token dijawab HTTP 401 (menutup SEC-19).
+- Transaksi dan anggaran disimpan per akun di `data-<id>.json`. `data.json` lama diserahkan ke akun pertama yang didaftarkan.
+- Halaman status backend tidak lagi menampilkan total keuangan.
+
+### Belum ditangani
+
+- Di Vercel, akun dan data berada di `/tmp` sehingga bisa terhapus sewaktu-waktu.
+- Belum ada batas percobaan login dan fitur lupa password.
+
 ## [1.2.0] - 2026-12-04 - Perbaikan Bug & Fitur Kecil (Pertemuan 13)
 
 Rincian temuan dan bukti: [Laporan Pertemuan 13](docs/laporan/P13_Laporan_Project_Review.md).

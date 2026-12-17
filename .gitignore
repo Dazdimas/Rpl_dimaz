@@ -18,7 +18,8 @@ frontend/dist/
 node_modules/
 
 # Editor & sistem operasi
-.vscode/
+.vscode/*
+!.vscode/settings.json
 .idea/
 *.swp
 *~

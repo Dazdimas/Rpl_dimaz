@@ -3,6 +3,11 @@ const KATEGORI = ['Makanan', 'Transportasi', 'Tagihan', 'Hiburan', 'Gaji', 'Lain
 const NOMINAL_MAKS = 999999999999;
 const KETERANGAN_MAKS = 255;
 const BODY_MAKS_BYTE = 16384;
+const USERNAME_POLA = '/^[A-Za-z0-9_.-]{3,30}\z/';
+const PASSWORD_MIN = 8;
+// bcrypt hanya memakai 72 byte pertama; lebih dari itu ditolak, bukan dipotong diam-diam.
+const PASSWORD_MAKS_BYTE = 72;
+const SESI_DETIK = 7 * 24 * 60 * 60;
 const ORIGIN_BAWAAN = 'http://localhost:8080,http://127.0.0.1:8080';
 
 // Data disimpan di luar web root (backend/) agar tidak bisa diunduh lewat URL.
@@ -11,6 +16,8 @@ define('STORAGE_DIR', getenv('VERCEL')
     ? sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'keuangan'
     : dirname(__DIR__) . DIRECTORY_SEPARATOR . 'storage');
 define('DATA_FILE', getenv('KEUANGAN_DATA_FILE') ?: STORAGE_DIR . DIRECTORY_SEPARATOR . 'data.json');
+// Akun & sesi berada di folder yang sama dengan data transaksi.
+define('USERS_FILE', dirname(DATA_FILE) . DIRECTORY_SEPARATOR . 'users.json');
 define('LOG_FILE', getenv('KEUANGAN_LOG_FILE') ?: STORAGE_DIR . DIRECTORY_SEPARATOR . 'logs' . DIRECTORY_SEPARATOR . 'app.log');
 
 /** Di Vercel data disimpan di /tmp per instance dan bisa hilang kapan saja. */
@@ -164,16 +171,35 @@ function pindahkanDataLama(): void
     }
 }
 
-function bacaData(): array
+/** File data milik satu pengguna. ID selalu 16 karakter heksadesimal, jadi tidak bisa menjadi path lain. */
+function fileDataUser(string $userId): string
 {
-    siapkanFolderData();
-    pindahkanDataLama();
-
-    if (!file_exists(DATA_FILE)) {
-        simpanData(dataAwal());
+    if (!preg_match('/^[a-f0-9]{16}\z/', $userId)) {
+        throw new RuntimeException('ID pengguna tidak valid.');
     }
 
-    $data = json_decode((string) file_get_contents(DATA_FILE), true);
+    return dirname(DATA_FILE) . DIRECTORY_SEPARATOR . "data-$userId.json";
+}
+
+/** Data dari versi tanpa login (satu file bersama) diserahkan ke akun pertama yang didaftarkan. */
+function wariskanDataLama(string $userId): void
+{
+    pindahkanDataLama();
+
+    if (is_file(DATA_FILE) && !file_exists(fileDataUser($userId)) && rename(DATA_FILE, fileDataUser($userId))) {
+        catatLog('INFO', 'data.diwariskan', ['user_id' => $userId]);
+    }
+}
+
+function bacaData(string $file = DATA_FILE): array
+{
+    siapkanFolderData();
+
+    if (!file_exists($file)) {
+        simpanData(dataAwal(), $file);
+    }
+
+    $data = json_decode((string) file_get_contents($file), true);
 
     // File rusak dilaporkan sebagai error, bukan diganti data contoh yang lalu menimpa data asli.
     if (!is_array($data) || !is_array($data['transactions'] ?? null)) {
@@ -184,18 +210,149 @@ function bacaData(): array
 }
 
 /** Tulis ke file sementara lalu rename, sehingga kegagalan tidak meninggalkan file data kosong. */
-function simpanData(array $data): void
+function simpanData(array $data, string $file = DATA_FILE): void
 {
     $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-    $sementara = tempnam(dirname(DATA_FILE), 'data');
+    $sementara = tempnam(dirname($file), 'data');
 
-    if ($sementara === false || file_put_contents($sementara, $json) !== strlen($json) || !rename($sementara, DATA_FILE)) {
+    if ($sementara === false || file_put_contents($sementara, $json) !== strlen($json) || !rename($sementara, $file)) {
         if ($sementara !== false && file_exists($sementara)) {
             unlink($sementara);
         }
 
         throw new RuntimeException('Gagal menyimpan file data.');
     }
+}
+
+// ---------------------------------------------------------------- Akun & sesi
+
+/** Isi users.json: ['users' => [...], 'sessions' => [hash token => ...]]. */
+function bacaAkun(): array
+{
+    siapkanFolderData();
+
+    if (!file_exists(USERS_FILE)) {
+        return ['users' => [], 'sessions' => []];
+    }
+
+    $akun = json_decode((string) file_get_contents(USERS_FILE), true);
+    if (!is_array($akun) || !is_array($akun['users'] ?? null) || !is_array($akun['sessions'] ?? null)) {
+        throw new RuntimeException('File akun rusak atau tidak bisa dibaca.');
+    }
+
+    return $akun;
+}
+
+function simpanAkun(array $akun): void
+{
+    simpanData($akun, USERS_FILE);
+}
+
+function validasiRegistrasi(array $input): array
+{
+    $username = $input['username'] ?? null;
+    $username = is_string($username) ? trim($username) : '';
+    if (!preg_match(USERNAME_POLA, $username)) {
+        throw new ValidasiGagal('Username harus 3-30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.');
+    }
+
+    $password = $input['password'] ?? null;
+    if (!is_string($password) || !mb_check_encoding($password, 'UTF-8') || mb_strlen($password, 'UTF-8') < PASSWORD_MIN) {
+        throw new ValidasiGagal('Password minimal ' . PASSWORD_MIN . ' karakter.');
+    }
+    if (strlen($password) > PASSWORD_MAKS_BYTE) {
+        throw new ValidasiGagal('Password terlalu panjang (maksimal ' . PASSWORD_MAKS_BYTE . ' byte).');
+    }
+    if (preg_match('/[\x00-\x1F\x7F]/', $password)) {
+        throw new ValidasiGagal('Password tidak boleh berisi karakter kontrol.');
+    }
+
+    return ['username' => $username, 'password' => $password];
+}
+
+function validasiLogin(array $input): array
+{
+    $username = $input['username'] ?? null;
+    $password = $input['password'] ?? null;
+    if (!is_string($username) || !is_string($password) || trim($username) === '' || $password === '') {
+        throw new ValidasiGagal('Username dan password wajib diisi.');
+    }
+
+    return ['username' => trim($username), 'password' => $password];
+}
+
+/** Username tidak membedakan huruf besar/kecil: "Budi" dan "budi" adalah akun yang sama. */
+function cariAkun(array $akun, string $username): ?array
+{
+    foreach ($akun['users'] as $user) {
+        if (strcasecmp($user['username'], $username) === 0) {
+            return $user;
+        }
+    }
+
+    return null;
+}
+
+/** ID acak, bukan urutan: file data milik akun lama tidak bisa jatuh ke akun baru. */
+function buatAkun(string $username, string $password): array
+{
+    return [
+        'id' => bin2hex(random_bytes(8)),
+        'username' => $username,
+        'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+        'dibuat' => date('c'),
+    ];
+}
+
+function periksaLogin(array $akun, string $username, string $password): ?array
+{
+    $user = cariAkun($akun, $username);
+    if ($user === null) {
+        // Waktu respons disamakan agar tidak membocorkan username mana yang terdaftar.
+        password_hash('akun-tidak-ada', PASSWORD_DEFAULT);
+
+        return null;
+    }
+
+    return password_verify($password, $user['password_hash']) ? $user : null;
+}
+
+/** Yang disimpan hanya hash token, sehingga isi users.json tidak bisa dipakai untuk masuk. */
+function buatSesi(array $akun, string $userId, int $kini): array
+{
+    $token = bin2hex(random_bytes(32));
+    $akun['sessions'] = array_filter($akun['sessions'], static fn(array $sesi): bool => $sesi['kedaluwarsa'] > $kini);
+    $akun['sessions'][hash('sha256', $token)] = ['user_id' => $userId, 'kedaluwarsa' => $kini + SESI_DETIK];
+
+    return [$akun, $token];
+}
+
+function hapusSesi(array $akun, string $token): array
+{
+    unset($akun['sessions'][hash('sha256', $token)]);
+
+    return $akun;
+}
+
+function tokenBearer(string $header): ?string
+{
+    return preg_match('/^Bearer +([a-f0-9]{64})\z/i', trim($header), $cocok) ? strtolower($cocok[1]) : null;
+}
+
+function userDariToken(array $akun, ?string $token, int $kini): ?array
+{
+    $sesi = $token === null ? null : ($akun['sessions'][hash('sha256', $token)] ?? null);
+    if ($sesi === null || $sesi['kedaluwarsa'] <= $kini) {
+        return null;
+    }
+
+    foreach ($akun['users'] as $user) {
+        if ($user['id'] === $sesi['user_id']) {
+            return $user;
+        }
+    }
+
+    return null;
 }
 
 /** Bilangan bulat dalam rentang; menolak "12abc", "1e30", 1.5, true, dan array. */

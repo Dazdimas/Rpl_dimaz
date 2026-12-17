@@ -1,7 +1,7 @@
 <?php
-// 230 Unit Test (UT) untuk fungsi murni di backend/config.php: validasi input,
+// 270 Unit Test (UT) untuk fungsi murni di backend/config.php: validasi input,
 // perhitungan saldo, sanitasi log, serta (P13) normalisasi keterangan, pencarian/filter,
-// dan export CSV. Tanpa server, tanpa dependensi.
+// export CSV, serta (V1.3) akun, login, dan sesi. Tanpa server, tanpa dependensi.
 //   php tests/unit_tests.php
 // Keluar dengan kode 1 jika ada test yang gagal (dipakai CI/CD untuk memblokir deploy).
 
@@ -12,7 +12,7 @@ putenv('KEUANGAN_ALLOWED_ORIGINS');
 
 require dirname(__DIR__) . '/backend/config.php';
 
-const TARGET_UT = 230;
+const TARGET_UT = 270;
 
 $hasil = ['lulus' => 0, 'gagal' => 0, 'daftarGagal' => []];
 $grup = '';
@@ -407,6 +407,73 @@ ut('keterangan berbahaya tetap satu sel di CSV', fn() => sama(
     '2026-10-01,pengeluaran,Makanan,"\'=HYPERLINK(""http://x"",""klik"")",25000',
     explode("\r\n", buatCsv([['tanggal' => '2026-10-01', 'jenis' => 'pengeluaran', 'kategori' => 'Makanan', 'keterangan' => '=HYPERLINK("http://x","klik")', 'nominal' => 25000]]))[1]
 ));
+
+// ---------------------------------------------------------------- 20 UT (V1.3: akun)
+grup('validasiRegistrasi & validasiLogin');
+$daftar = fn(mixed $username, mixed $password = 'rahasia123') => validasiRegistrasi(['username' => $username, 'password' => $password]);
+ut('username & password valid diterima', fn() => sama(['username' => 'budi', 'password' => 'rahasia123'], $daftar('budi')));
+ut('username di-trim', fn() => sama('budi', $daftar('  budi ')['username']));
+ut('password tidak di-trim', fn() => sama(' rahasia ', $daftar('budi', ' rahasia ')['password']));
+ut('username 3 dan 30 karakter diterima', fn() => sama([3, 30], [strlen($daftar('abc')['username']), strlen($daftar(str_repeat('a', 30))['username'])]));
+ut('password tepat 8 karakter diterima', fn() => sama('12345678', $daftar('budi', '12345678')['password']));
+ut('password tepat 72 byte diterima', fn() => sama(72, strlen($daftar('budi', str_repeat('a', 72))['password'])));
+$akunDitolak = [
+    'username 2 karakter' => ['ab', 'rahasia123'],
+    'username 31 karakter' => [str_repeat('a', 31), 'rahasia123'],
+    'username berisi spasi' => ['budi santoso', 'rahasia123'],
+    'username berisi HTML' => ['<b>budi</b>', 'rahasia123'],
+    'username berisi path' => ['../budi', 'rahasia123'],
+    'username array' => [['budi'], 'rahasia123'],
+    'password 7 karakter' => ['budi', '1234567'],
+    'password 73 byte' => ['budi', str_repeat('a', 73)],
+    'password berisi byte NUL' => ['budi', "rahasia\x00123"],
+    'password array' => ['budi', ['rahasia123']],
+];
+foreach ($akunDitolak as $nama => [$username, $password]) {
+    ut("$nama ditolak", fn() => ditolak(fn() => $daftar($username, $password)));
+}
+ut('registrasi tanpa field ditolak', fn() => ditolak(fn() => validasiRegistrasi([])));
+ut('login: username di-trim', fn() => sama('budi', validasiLogin(['username' => ' budi ', 'password' => 'x'])['username']));
+ut('login tanpa password ditolak', fn() => ditolak(fn() => validasiLogin(['username' => 'budi', 'password' => ''])));
+ut('login dengan tipe salah ditolak', fn() => ditolak(fn() => validasiLogin(['username' => 'budi', 'password' => 123])));
+
+// ---------------------------------------------------------------- 20 UT (V1.3: login & sesi)
+grup('Akun, sesi & token');
+$budi = buatAkun('Budi', 'rahasia123');
+$ani = buatAkun('ani', 'rahasia456');
+$akunUji = ['users' => [$budi, $ani], 'sessions' => []];
+[$akunSesi, $tokenBudi] = buatSesi($akunUji, $budi['id'], 1000);
+ut('password disimpan sebagai hash', fn() => sama([false, true], [str_contains(json_encode($budi), 'rahasia123'), password_verify('rahasia123', $budi['password_hash'])]));
+ut('ID akun acak 16 heksadesimal dan berbeda', fn() => sama([1, true], [preg_match('/^[a-f0-9]{16}\z/', $budi['id']), $budi['id'] !== $ani['id']]));
+ut('cariAkun tidak membedakan huruf besar/kecil', fn() => sama($budi['id'], cariAkun($akunUji, 'BUDI')['id']));
+ut('cariAkun: tidak ada -> null', fn() => sama(null, cariAkun($akunUji, 'cici')));
+ut('login benar mengembalikan akun', fn() => sama($budi['id'], periksaLogin($akunUji, 'budi', 'rahasia123')['id']));
+ut('login password salah -> null', fn() => sama(null, periksaLogin($akunUji, 'budi', 'Rahasia123')));
+ut('login dengan password akun lain -> null', fn() => sama(null, periksaLogin($akunUji, 'budi', 'rahasia456')));
+ut('login username tidak terdaftar -> null', fn() => sama(null, periksaLogin($akunUji, 'cici', 'rahasia123')));
+ut('token asli tidak disimpan', fn() => sama(false, str_contains(json_encode($akunSesi), $tokenBudi)));
+ut('token mengenali pemiliknya', fn() => sama($budi['id'], userDariToken($akunSesi, $tokenBudi, 1001)['id']));
+ut('token null atau palsu -> null', fn() => sama([null, null], [userDariToken($akunSesi, null, 1001), userDariToken($akunSesi, str_repeat('a', 64), 1001)]));
+ut('token berlaku sampai detik terakhir', fn() => sama($budi['id'], userDariToken($akunSesi, $tokenBudi, 1000 + SESI_DETIK - 1)['id']));
+ut('token kedaluwarsa -> null', fn() => sama(null, userDariToken($akunSesi, $tokenBudi, 1000 + SESI_DETIK)));
+ut('token milik akun yang sudah dihapus -> null', fn() => sama(null, userDariToken(['users' => [$ani]] + $akunSesi, $tokenBudi, 1001)));
+ut('logout menghapus sesi', fn() => sama(null, userDariToken(hapusSesi($akunSesi, $tokenBudi), $tokenBudi, 1001)));
+ut('logout satu sesi tidak memengaruhi sesi lain', function () use ($akunSesi, $tokenBudi, $ani) {
+    [$akun, $tokenAni] = buatSesi($akunSesi, $ani['id'], 1000);
+    sama($ani['id'], userDariToken(hapusSesi($akun, $tokenBudi), $tokenAni, 1001)['id']);
+});
+ut('sesi kedaluwarsa dibersihkan saat login baru', fn() => sama(1, count(buatSesi($akunSesi, $ani['id'], 1000 + SESI_DETIK)[0]['sessions'])));
+ut('header Bearer dibaca', fn() => sama($tokenBudi, tokenBearer("Bearer $tokenBudi")));
+ut('header selain Bearer 64 heksadesimal ditolak', fn() => sama([null, null, null], [tokenBearer(''), tokenBearer("Basic $tokenBudi"), tokenBearer('Bearer abc')]));
+ut('file data berbeda per user dan ID berbentuk path ditolak', function () use ($budi, $ani) {
+    sama(true, fileDataUser($budi['id']) !== fileDataUser($ani['id']));
+    try {
+        fileDataUser('../../etc/passwd');
+    } catch (RuntimeException) {
+        return;
+    }
+    throw new LogicException('ID berbentuk path diterima');
+});
 
 // ---------------------------------------------------------------- Ringkasan
 $total = $hasil['lulus'] + $hasil['gagal'];

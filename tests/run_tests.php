@@ -192,6 +192,95 @@ buangDataUji($dataFile);
 ]);
 $api = "$base/api.php";
 $frontend = ['Origin' => 'http://localhost:8080'];
+$tanpaToken = ['Authorization' => null];
+
+echo "\n== Integrasi: akun & sesi ==\n";
+uji('register -> 201, token, dan tanpa password_hash di respons', function () use ($api) {
+    $r = kirimJson('POST', "$api?action=register", ['username' => 'Budi', 'password' => 'rahasia-budi']);
+    sama(201, $r['status']);
+    sama(1, preg_match('/^[a-f0-9]{64}\z/', $r['json']['token']));
+    sama('Budi', $r['json']['user']['username']);
+    benar(!str_contains($r['body'], 'hash'), 'hash password ikut terkirim');
+});
+uji('users.json tidak memuat password maupun token asli', function () use ($api, $tmp) {
+    $token = kirimJson('POST', "$api?action=login", ['username' => 'budi', 'password' => 'rahasia-budi'])['json']['token'];
+    $isi = (string) file_get_contents("$tmp/users.json");
+    benar(!str_contains($isi, 'rahasia-budi') && !str_contains($isi, $token), 'rahasia tersimpan apa adanya');
+});
+uji('register username sama (beda huruf besar) -> 409', function () use ($api) {
+    $r = kirimJson('POST', "$api?action=register", ['username' => 'BUDI', 'password' => 'rahasia-lain']);
+    sama(409, $r['status']);
+    benar(str_contains($r['json']['message'], 'sudah dipakai'), 'pesan tidak jelas');
+});
+uji('register password pendek -> 400', fn() => sama(400, kirimJson('POST', "$api?action=register", ['username' => 'ani', 'password' => 'pendek'])['status']));
+uji('login password salah & username tidak ada -> 401 dengan pesan sama', function () use ($api) {
+    $a = kirimJson('POST', "$api?action=login", ['username' => 'budi', 'password' => 'salah-salah']);
+    $b = kirimJson('POST', "$api?action=login", ['username' => 'tidakada', 'password' => 'salah-salah']);
+    sama([401, 401], [$a['status'], $b['status']]);
+    sama($a['json']['message'], $b['json']['message']);
+});
+uji('login tanpa password -> 400', fn() => sama(400, kirimJson('POST', "$api?action=login", ['username' => 'budi'])['status']));
+uji('login lalu me mengembalikan pemilik token', function () use ($api) {
+    $token = kirimJson('POST', "$api?action=login", ['username' => 'budi', 'password' => 'rahasia-budi'])['json']['token'];
+    $r = http('GET', "$api?action=me", null, ['Authorization' => "Bearer $token"]);
+    sama(200, $r['status']);
+    sama('Budi', $r['json']['user']['username']);
+});
+uji('logout membuat token itu tidak berlaku, sesi lain tetap', function () use ($api) {
+    $masuk = fn() => ['Authorization' => 'Bearer ' . kirimJson('POST', "$api?action=login", ['username' => 'budi', 'password' => 'rahasia-budi'])['json']['token']];
+    [$a, $b] = [$masuk(), $masuk()];
+    sama(200, http('POST', "$api?action=logout", null, $a)['status']);
+    sama(401, http('GET', "$api?action=me", null, $a)['status']);
+    sama(401, http('GET', $api, null, $a)['status']);
+    sama(200, http('GET', "$api?action=me", null, $b)['status']);
+});
+foreach ([['GET', ''], ['HEAD', ''], ['POST', ''], ['PUT', '?id=1'], ['DELETE', '?id=1'], ['POST', '?action=budget'], ['GET', '?action=export'], ['GET', '?action=me'], ['POST', '?action=logout']] as [$metode, $query]) {
+    uji("tanpa token: $metode api.php$query -> 401", fn() => sama(401, kirimJson($metode, $api . $query, transaksiValid())['status']));
+}
+uji('token palsu dan skema selain Bearer -> 401', function () use ($api) {
+    sama(401, http('GET', $api, null, ['Authorization' => 'Bearer ' . str_repeat('a', 64)])['status']);
+    sama(401, http('GET', $api, null, ['Authorization' => 'Basic YTpi'])['status']);
+});
+uji('sesi kedaluwarsa -> 401', function () use ($api, $tmp) {
+    $u = daftarAkunUji($api, 'kedaluwarsa');
+    $akun = json_decode((string) file_get_contents("$tmp/users.json"), true);
+    $akun['sessions'][hash('sha256', $u['token'])]['kedaluwarsa'] = time() - 1;
+    file_put_contents("$tmp/users.json", json_encode($akun));
+    sama(401, http('GET', $api, null, $u['auth'])['status']);
+});
+uji('data, anggaran, dan export terisolasi antar user', function () use ($api) {
+    $a = daftarAkunUji($api, 'isolasi-a')['auth'];
+    $b = daftarAkunUji($api, 'isolasi-b')['auth'];
+    $id = kirimJson('POST', $api, transaksiValid(['keterangan' => 'Rahasia A']), $a)['json']['data'][0]['id'];
+    kirimJson('POST', "$api?action=budget", ['budget_bulanan' => 777], $a);
+
+    $r = http('GET', $api, null, $b);
+    sama([], $r['json']['data']);
+    sama(0, $r['json']['budget_bulanan']);
+    benar(!str_contains(http('GET', "$api?action=export", null, $b)['body'], 'Rahasia A'), 'export membocorkan data user lain');
+    sama(404, kirimJson('PUT', "$api?id=$id", transaksiValid(), $b)['status']);
+    sama(404, http('DELETE', "$api?id=$id", null, $b)['status']);
+
+    $r = http('GET', $api, null, $a);
+    sama(['Rahasia A', 777], [$r['json']['data'][0]['keterangan'], $r['json']['budget_bulanan']]);
+});
+uji('data lama tanpa akun diwariskan hanya ke akun pertama', function () use ($tmp) {
+    $folder = "$tmp/lama";
+    mkdir($folder);
+    file_put_contents("$folder/data.json", json_encode(['budget_bulanan' => 5, 'transactions' => [['id' => 1] + transaksiValid()]]));
+    [$server2, $base2] = mulaiServer(dirname(__DIR__) . '/backend', ['KEUANGAN_DATA_FILE' => "$folder/data.json", 'KEUANGAN_LOG_FILE' => "$folder/app.log"]);
+    $pertama = daftarAkunUji("$base2/api.php", 'pertama');
+    $kedua = daftarAkunUji("$base2/api.php", 'kedua');
+    $jumlah = [count(http('GET', "$base2/api.php", null, $pertama['auth'])['json']['data']), count(http('GET', "$base2/api.php", null, $kedua['auth'])['json']['data'])];
+    proc_terminate($server2);
+    proc_close($server2);
+    sama([1, 0], $jumlah);
+});
+
+echo "\n== Integrasi: API data (sudah login) ==\n";
+$penguji = daftarAkunUji($api, 'penguji');
+$headerBawaan = $penguji['auth'];
+$dataFile = "$tmp/data-{$penguji['id']}.json";
 
 uji('GET mengembalikan data, kategori, dan ringkasan', function () use ($api) {
     $r = http('GET', $api);
@@ -244,7 +333,7 @@ uji('POST JSON rusak -> 400', fn() => sama(400, http('POST', $api, '{rusak', ['C
 uji('POST body > 16 KB -> 413', fn() => sama(413, kirimJson('POST', $api, transaksiValid(['keterangan' => str_repeat('a', 20000)]))['status']));
 uji('metode PATCH -> 405', fn() => sama(405, http('PATCH', $api)['status']));
 uji('405 menyertakan header Allow', fn() => benar(str_contains(http('PATCH', $api)['headers']['allow'] ?? '', 'GET'), 'header Allow tidak ada'));
-uji('HEAD (health check) -> 200', fn() => sama(200, http('HEAD', $api)['status']));
+uji('HEAD -> 200', fn() => sama(200, http('HEAD', $api)['status']));
 uji('POST action tidak dikenal -> 400 dan tidak menambah transaksi', function () use ($api) {
     $sebelum = count(http('GET', $api)['json']['data']);
     sama(400, kirimJson('POST', "$api?action=xyz", transaksiValid())['status']);
@@ -263,6 +352,7 @@ uji('preflight Origin frontend -> 204', function () use ($api, $frontend) {
     $r = http('OPTIONS', "$api?id=1", null, $frontend);
     sama(204, $r['status']);
     benar(str_contains($r['headers']['access-control-allow-methods'] ?? '', 'DELETE'), 'DELETE tidak diizinkan');
+    benar(str_contains($r['headers']['access-control-allow-headers'] ?? '', 'Authorization'), 'header Authorization tidak diizinkan');
 });
 uji('Origin asing -> 403', fn() => sama(403, http('GET', $api, null, ['Origin' => 'https://evil.example'])['status']));
 uji('P13: POST keterangan berisi baris baru/NUL disimpan sebagai satu baris', function () use ($api) {
@@ -297,10 +387,11 @@ uji('P13: export CSV tanpa data hanya berisi header', function () use ($api) {
     }
     sama("\xEF\xBB\xBFTanggal,Jenis,Kategori,Keterangan,Nominal\r\n", http('GET', "$api?action=export")['body']);
 });
-uji('halaman status backend tampil', function () use ($base) {
-    $r = http('GET', "$base/index.php");
+uji('halaman status backend tampil tanpa login dan tanpa angka keuangan', function () use ($base, $tanpaToken) {
+    $r = http('GET', "$base/index.php", null, $tanpaToken);
     sama(200, $r['status']);
-    benar(str_contains($r['body'], 'Saldo Akhir'), 'isi halaman tidak sesuai');
+    benar(str_contains($r['body'], 'Status: aktif'), 'isi halaman tidak sesuai');
+    benar(!str_contains($r['body'], 'Rp '), 'angka keuangan tampil di halaman publik');
 });
 uji('halaman status menampilkan path endpoint yang benar', function () use ($base) {
     $r = http('GET', "$base/index.php");

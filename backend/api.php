@@ -11,7 +11,7 @@ function kirim(array $body, int $status = 200): void
 function tolak(string $alasan, string $pesan, int $status): void
 {
     catatLog('WARNING', 'permintaan.ditolak', ['alasan' => $alasan, 'status' => $status]);
-    kirim(['success' => false, 'message' => $pesan], $status);
+    kirim(['success' => false, 'message' => $pesan, 'penyimpanan_sementara' => penyimpananSementara()], $status);
 }
 
 function kirimSemua(array $db, string $message = ''): void
@@ -25,6 +25,37 @@ function kirimSemua(array $db, string $message = ''): void
         'summary' => buatRingkasan($db['transactions']),
         'penyimpanan_sementara' => penyimpananSementara(),
     ]);
+}
+
+/** Data akun yang boleh dilihat klien; password_hash tidak pernah dikirim. */
+function profil(array $user): array
+{
+    return ['id' => $user['id'], 'username' => $user['username']];
+}
+
+function kirimSesi(array $akun, array $user, string $message, int $status = 200): void
+{
+    [$akun, $token] = buatSesi($akun, $user['id'], time());
+    simpanAkun($akun);
+    kirim([
+        'success' => true,
+        'message' => $message,
+        'token' => $token,
+        'user' => profil($user),
+        'penyimpanan_sementara' => penyimpananSementara(),
+    ], $status);
+}
+
+/** Apache (XAMPP) tidak selalu mengisi HTTP_AUTHORIZATION, jadi header mentah ikut diperiksa. */
+function headerAuthorization(): string
+{
+    if (isset($_SERVER['HTTP_AUTHORIZATION'])) {
+        return (string) $_SERVER['HTTP_AUTHORIZATION'];
+    }
+
+    $semua = function_exists('getallheaders') ? array_change_key_case(getallheaders()) : [];
+
+    return (string) ($semua['authorization'] ?? '');
 }
 
 /**
@@ -101,7 +132,9 @@ if ($origin !== '') {
 
     header("Access-Control-Allow-Origin: $origin");
     header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
-    header('Access-Control-Allow-Headers: Content-Type');
+    header('Access-Control-Allow-Headers: Content-Type, Authorization');
+    // Header Authorization memicu preflight di setiap request; hasilnya boleh disimpan browser 10 menit.
+    header('Access-Control-Max-Age: 600');
 }
 
 if ($method === 'OPTIONS') {
@@ -110,8 +143,61 @@ if ($method === 'OPTIONS') {
 }
 
 $kunci = kunciData();
-$db = bacaData();
+$akun = bacaAkun();
 $action = $_GET['action'] ?? '';
+
+// POST api.php?action=register -> daftar akun baru, langsung masuk
+if ($method === 'POST' && $action === 'register') {
+    $input = validasiAtauTolak('validasiRegistrasi', bacaInput());
+    if (cariAkun($akun, $input['username']) !== null) {
+        tolak('username_dipakai', 'Username sudah dipakai. Pilih username lain.', 409);
+    }
+
+    $akunPertama = $akun['users'] === [];
+    $user = buatAkun($input['username'], $input['password']);
+    $akun['users'][] = $user;
+    simpanAkun($akun);
+    if ($akunPertama) {
+        wariskanDataLama($user['id']);
+    }
+    catatLog('INFO', 'akun.didaftarkan', ['user_id' => $user['id']]);
+    kirimSesi($akun, $user, 'Akun berhasil dibuat.', 201);
+}
+
+// POST api.php?action=login -> tukar username & password dengan token
+if ($method === 'POST' && $action === 'login') {
+    $input = validasiAtauTolak('validasiLogin', bacaInput());
+    $user = periksaLogin($akun, $input['username'], $input['password']);
+    if ($user === null) {
+        tolak('login_gagal', 'Username atau password salah.', 401);
+    }
+
+    catatLog('INFO', 'akun.masuk', ['user_id' => $user['id']]);
+    kirimSesi($akun, $user, 'Berhasil masuk.');
+}
+
+// Semua endpoint di bawah ini wajib memakai header Authorization: Bearer <token>.
+$token = tokenBearer(headerAuthorization());
+$user = userDariToken($akun, $token, time());
+if ($user === null) {
+    header('WWW-Authenticate: Bearer');
+    tolak('belum_login', $token === null ? 'Silakan masuk terlebih dahulu.' : 'Sesi sudah habis. Silakan masuk lagi.', 401);
+}
+
+// POST api.php?action=logout -> token langsung tidak berlaku
+if ($method === 'POST' && $action === 'logout') {
+    simpanAkun(hapusSesi($akun, $token));
+    catatLog('INFO', 'akun.keluar', ['user_id' => $user['id']]);
+    kirim(['success' => true, 'message' => 'Berhasil keluar.']);
+}
+
+// GET api.php?action=me -> pemilik token
+if ($method === 'GET' && $action === 'me') {
+    kirim(['success' => true, 'message' => '', 'user' => profil($user), 'penyimpanan_sementara' => penyimpananSementara()]);
+}
+
+$fileData = fileDataUser($user['id']);
+$db = bacaData($fileData);
 $id = validasiBilangan($_GET['id'] ?? null, 1, PHP_INT_MAX) ?? 0;
 
 // GET api.php?action=export[&cari=&jenis=&kategori=&dari=&sampai=] -> unduh riwayat transaksi (.csv)
@@ -127,7 +213,7 @@ if (($method === 'GET' || $method === 'HEAD') && $action === 'export') {
     exit;
 }
 
-// HEAD dipakai uptime monitor/health check; jawab seperti GET (body dibuang oleh server).
+// HEAD dijawab seperti GET (body dibuang oleh server). Health check tanpa login memakai index.php.
 if ($method === 'GET' || $method === 'HEAD') {
     kirimSemua($db);
 }
@@ -135,7 +221,7 @@ if ($method === 'GET' || $method === 'HEAD') {
 // POST api.php?action=budget  -> simpan batas anggaran bulanan
 if ($method === 'POST' && $action === 'budget') {
     $db['budget_bulanan'] = validasiAtauTolak('validasiBudget', bacaInput());
-    simpanData($db);
+    simpanData($db, $fileData);
     catatLog('INFO', 'budget.diubah', ['budget_bulanan' => $db['budget_bulanan']]);
     kirimSemua($db, 'Batas anggaran berhasil disimpan.');
 }
@@ -151,7 +237,7 @@ if ($method === 'POST') {
     $db['id_terakhir'] = $newItem['id'];
 
     $db['transactions'][] = $newItem;
-    simpanData($db);
+    simpanData($db, $fileData);
     catatLog('INFO', 'transaksi.ditambah', ['id' => $newItem['id'], 'jenis' => $newItem['jenis'], 'kategori' => $newItem['kategori']]);
     kirimSemua($db, 'Transaksi berhasil ditambahkan.');
 }
@@ -161,7 +247,7 @@ if ($method === 'PUT') {
     $index = cariIndex($db['transactions'], $id);
 
     $db['transactions'][$index] = ['id' => $id] + validasiAtauTolak('validasiTransaksi', bacaInput());
-    simpanData($db);
+    simpanData($db, $fileData);
     catatLog('INFO', 'transaksi.diubah', ['id' => $id]);
     kirimSemua($db, 'Transaksi berhasil diperbarui.');
 }
@@ -171,7 +257,7 @@ if ($method === 'DELETE') {
     $index = cariIndex($db['transactions'], $id);
 
     array_splice($db['transactions'], $index, 1);
-    simpanData($db);
+    simpanData($db, $fileData);
     catatLog('INFO', 'transaksi.dihapus', ['id' => $id]);
     kirimSemua($db, 'Transaksi berhasil dihapus.');
 }

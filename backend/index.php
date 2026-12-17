@@ -7,13 +7,7 @@ pasangPenangananError(static function (string $ref): void {
     echo 'Terjadi kesalahan pada server. Kode referensi: ' . $ref;
 });
 
-$kunci = kunciData();
-$transactions = bacaData()['transactions'];
-
-$saldoAwal = hitungSaldoAwal();
-$totalPemasukan = hitungTotal('pemasukan', $transactions);
-$totalPengeluaran = hitungTotal('pengeluaran', $transactions);
-$saldoAkhir = hitungSaldo($transactions);
+// Halaman ini terbuka untuk umum, jadi hanya berisi status dan daftar endpoint, tanpa angka keuangan.
 // Di Vercel API ada di /api.php; secara lokal (php -S -t backend) juga /api.php,
 // sedangkan lewat XAMPP (htdocs/keuangan_RPL) ada di /backend/api.php.
 $dasar = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
@@ -45,27 +39,6 @@ $e = static fn(string $t): string => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
         h1 {
             margin-bottom: 8px;
         }
-        .cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 16px;
-            margin: 20px 0;
-        }
-        .card {
-            background: #eef2ff;
-            border-radius: 10px;
-            padding: 16px;
-        }
-        .card strong {
-            display: block;
-            font-size: 12px;
-            margin-bottom: 6px;
-            color: #4b5563;
-        }
-        .card span {
-            font-size: 24px;
-            font-weight: bold;
-        }
         code {
             display: block;
             background: #111827;
@@ -79,28 +52,13 @@ $e = static fn(string $t): string => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
 <body>
     <div class="container">
         <h1>Backend Keuangan PHP</h1>
-        <p>API ini berfungsi untuk memproses data pemasukan, pengeluaran, dan saldo.</p>
-
-        <div class="cards">
-            <div class="card">
-                <strong>Saldo Awal</strong>
-                <span>Rp <?= number_format($saldoAwal, 0, ',', '.'); ?></span>
-            </div>
-            <div class="card">
-                <strong>Total Pemasukan</strong>
-                <span>Rp <?= number_format($totalPemasukan, 0, ',', '.'); ?></span>
-            </div>
-            <div class="card">
-                <strong>Total Pengeluaran</strong>
-                <span>Rp <?= number_format($totalPengeluaran, 0, ',', '.'); ?></span>
-            </div>
-            <div class="card">
-                <strong>Saldo Akhir</strong>
-                <span>Rp <?= number_format($saldoAkhir, 0, ',', '.'); ?></span>
-            </div>
-        </div>
+        <p>Status: aktif. Data transaksi hanya bisa dibuka setelah login.</p>
 
         <h3>Endpoint utama</h3>
+        <code>POST <?= $e($endpoint); ?>?action=register</code>
+        <code>POST <?= $e($endpoint); ?>?action=login</code>
+        <code>POST <?= $e($endpoint); ?>?action=logout</code>
+        <code>GET <?= $e($endpoint); ?>?action=me</code>
         <code>GET <?= $e($endpoint); ?></code>
         <code>POST <?= $e($endpoint); ?></code>
         <code>PUT <?= $e($endpoint); ?>?id={id}</code>
@@ -108,7 +66,7 @@ $e = static fn(string $t): string => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
         <code>POST <?= $e($endpoint); ?>?action=budget</code>
         <code>GET <?= $e($endpoint); ?>?action=export</code>
 
-        <p>Gunakan endpoint ini untuk dipanggil oleh frontend.</p>
+        <p>Selain register dan login, semua endpoint wajib memakai header <strong>Authorization: Bearer &lt;token&gt;</strong>.</p>
     </div>
 </body>
 </html>

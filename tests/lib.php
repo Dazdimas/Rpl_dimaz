@@ -23,7 +23,7 @@ function mulaiServer(string $docroot, array $env = []): array
         $env + getenv()
     );
     // Server tetap dimatikan walau test berhenti karena error.
-    register_shutdown_function(static fn() => proc_terminate($proses));
+    register_shutdown_function(static fn() => is_resource($proses) && proc_terminate($proses));
 
     for ($i = 0; $i < 100; $i++) {
         $socket = @fsockopen('127.0.0.1', $port, $errno, $errstr, 0.2);
@@ -39,12 +39,27 @@ function mulaiServer(string $docroot, array $env = []): array
     throw new RuntimeException("Server tidak bisa dijalankan pada port $port");
 }
 
+/** Header yang ikut di setiap http(), misalnya Authorization. Header bernilai null tidak dikirim. */
+$headerBawaan = [];
+
+/** Mendaftarkan akun uji. Kembalikan ['token', 'id', 'auth' (header siap pakai)]. */
+function daftarAkunUji(string $api, string $username, string $password = 'rahasia-uji-1'): array
+{
+    $json = kirimJson('POST', "$api?action=register", ['username' => $username, 'password' => $password], ['Authorization' => null])['json'];
+
+    return ['token' => $json['token'], 'id' => $json['user']['id'], 'auth' => ['Authorization' => "Bearer {$json['token']}"]];
+}
+
 /** Mengirim request HTTP. Kembalikan ['status', 'headers' (huruf kecil), 'body', 'json']. */
 function http(string $method, string $url, ?string $body = null, array $headers = []): array
 {
+    global $headerBawaan;
+
     $baris = [];
-    foreach ($headers as $nama => $nilai) {
-        $baris[] = "$nama: $nilai";
+    foreach ($headers + $headerBawaan as $nama => $nilai) {
+        if ($nilai !== null) {
+            $baris[] = "$nama: $nilai";
+        }
     }
 
     $konteks = stream_context_create(['http' => [

@@ -9,7 +9,7 @@ Aplikasi web untuk mencatat pemasukan dan pengeluaran harian, memantau saldo, da
 | **Frontend** | **https://keuangan-rpl.vercel.app** |
 | Backend API | https://keuangan-rpl-api.vercel.app |
 
-> ✅ Aplikasi sudah online di Vercel dan dapat langsung dicoba dalam **mode demo**. Data demo bersifat sementara, jadi gunakan data contoh, bukan data keuangan asli.
+> ✅ Aplikasi sudah online di Vercel dan dapat langsung dicoba dalam **mode demo**: daftar akun, lalu masuk. Akun dan data demo bersifat sementara dan bisa terhapus, jadi gunakan data contoh dan jangan memakai password yang dipakai di tempat lain.
 
 ![Tampilan aplikasi Pencatat Keuangan](docs/arsip/bukti/pertemuan-09/P09_Screenshot_Tampilan_Awal_Web.png)
 
@@ -17,13 +17,15 @@ Aplikasi web untuk mencatat pemasukan dan pengeluaran harian, memantau saldo, da
 
 ## ✨ Fitur Utama
 
+- **Akun pribadi**: daftar, login, dan logout. Transaksi dan anggaran setiap pengguna terpisah.
 - **Ringkasan keuangan otomatis**: saldo awal, total pemasukan, total pengeluaran, dan saldo akhir dihitung langsung dari transaksi.
 - **Kelola transaksi**: tambah, edit, dan hapus transaksi pemasukan/pengeluaran lengkap dengan tanggal, kategori, keterangan, dan nominal.
-- **Filter riwayat**: saring transaksi berdasarkan rentang tanggal dan kategori.
+- **Pencarian & filter riwayat**: cari keterangan, saring berdasarkan jenis, kategori, dan rentang tanggal.
+- **Export CSV**: unduh riwayat transaksi sesuai filter yang aktif.
 - **Grafik pengeluaran per kategori**: grafik doughnut yang langsung ter-update setiap ada transaksi.
 - **Batas anggaran bulanan**: progress bar dengan peringatan saat pengeluaran mendekati atau melewati batas.
 - **Mulai dari nol**: pengguna baru membuka aplikasi dalam kondisi kosong dan mengisi datanya sendiri.
-- **Aman secara dasar**: validasi input di server, CORS berbasis daftar izin, dan Content Security Policy.
+- **Aman secara dasar**: password di-hash, API wajib token, validasi input di server, CORS berbasis daftar izin, dan Content Security Policy.
 
 ```text
 Saldo akhir = Saldo awal + Total pemasukan − Total pengeluaran
@@ -33,11 +35,13 @@ Saldo akhir = Saldo awal + Total pemasukan − Total pengeluaran
 
 | Fitur | Status |
 |---|---|
-| Tambah, edit, hapus, dan filter transaksi | ✅ Tersedia |
+| Daftar akun, login, dan logout | ✅ Tersedia |
+| Tambah, edit, hapus, filter, dan export CSV transaksi | ✅ Tersedia |
 | Ringkasan saldo dan grafik pengeluaran per kategori | ✅ Tersedia |
 | Batas anggaran bulanan | ✅ Tersedia |
 | Saldo awal | ✅ Tersedia (Default Rp 0, dihitung otomatis dari transaksi) |
 | Deployment online | ✅ Tersedia (Vercel) |
+| Penyimpanan permanen di versi online | ⬜ Belum (akun & data demo di `/tmp` bisa terhapus) |
 
 ## 🛠️ Teknologi
 
@@ -77,6 +81,8 @@ php -S localhost:8080 -t frontend
 Buka **http://localhost:8080**. Di Windows, cukup klik dua kali `jalankan_aplikasi.bat` untuk menjalankan keduanya sekaligus.
 
 > Frontend memanggil API di `http://localhost:8000/api.php`, jadi backend harus memakai port 8000.
+>
+> Jika `storage/data.json` dari versi tanpa login masih ada, isinya otomatis menjadi milik akun **pertama** yang didaftarkan.
 
 ### Pengujian
 

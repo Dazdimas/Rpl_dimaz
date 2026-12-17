@@ -11,16 +11,17 @@ $konteks = stream_context_create(['http' => [
 ]]);
 $gagal = 0;
 
-$periksa = function (string $url, string $harus) use ($konteks, &$gagal): void {
+$periksa = function (string $url, string $harus, int $harapStatus = 200) use ($konteks, &$gagal): void {
     $isi = @file_get_contents($url, false, $konteks);
     $status = isset($http_response_header[0]) ? (int) explode(' ', $http_response_header[0])[1] : 0;
-    $ok = $status === 200 && str_contains((string) $isi, $harus);
+    $ok = $status === $harapStatus && str_contains((string) $isi, $harus);
     $gagal += $ok ? 0 : 1;
     printf("[%s] GET %s -> HTTP %d\n", $ok ? 'PASS' : 'FAIL', $url, $status);
 };
 
-$periksa("$backend/api.php", '"success":true');
-$periksa("$backend/index.php", 'Saldo Akhir');
+// Tanpa token API harus menolak: membuktikan API hidup sekaligus terkunci.
+$periksa("$backend/api.php", '"success":false', 401);
+$periksa("$backend/", 'Status: aktif');
 $periksa("$frontend/", 'Pencatat Keuangan');
 $periksa("$frontend/assets/app.js", 'fetchTransactions');
 $periksa("$frontend/assets/style.css", '{');

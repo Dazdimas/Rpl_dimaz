@@ -22,7 +22,82 @@ h1, h2 {
 
 /* ---------- Header ---------- */
 .page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
     margin-bottom: 24px;
+}
+
+.user-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.user-box[hidden] {
+    display: none;
+}
+
+.user-nama {
+    font-weight: 600;
+    color: #0f172a;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Login & daftar ---------- */
+.auth-box {
+    max-width: 400px;
+    margin: 32px auto;
+    padding: 28px;
+}
+
+.auth-box h2 {
+    margin-top: 0;
+}
+
+.auth-box form {
+    display: grid;
+    gap: 16px;
+}
+
+.auth-pesan {
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 14px;
+}
+
+.auth-petunjuk,
+.auth-ganti {
+    margin: 0;
+}
+
+.auth-ganti {
+    margin-top: 16px;
+    text-align: center;
+}
+
+.btn-tautan {
+    width: auto;
+    padding: 4px;
+    background: none;
+    color: #2563eb;
+}
+
+.btn-tautan:hover {
+    background: none;
+    text-decoration: underline;
+}
+
+.memuat {
+    padding: 48px 0;
+    text-align: center;
 }
 
 .page-header h1 {

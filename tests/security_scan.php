@@ -30,6 +30,13 @@ $logFile = "$tmp/app.log";
 $api = "$base/api.php";
 $jahat = ['Origin' => 'https://evil.example'];
 
+// Pemeriksaan data dijalankan sebagai akun uji. Versi lama (--legacy) belum punya akun.
+if (!$legacy) {
+    $akunUji = daftarAkunUji($api, 'pemindai');
+    $headerBawaan = $akunUji['auth'];
+    $dataFile = "$tmp/data-{$akunUji['id']}.json";
+}
+
 function resetData(string $dataFile): void
 {
     @unlink($dataFile);
@@ -110,7 +117,7 @@ periksa('SEC-05', 'File data tidak bisa diunduh lewat URL', ...tegas(
 // SEC-06 File konfigurasi/versi
 $rincian = [];
 $aman = true;
-foreach (['.env', '.git/config', '../.git/config', '../storage/data.json'] as $path) {
+foreach (['.env', '.git/config', '../.git/config', '../storage/data.json', 'users.json', '../storage/users.json'] as $path) {
     $r = http('GET', "$base/$path");
     $rincian[] = "/$path={$r['status']}";
     $aman = $aman && $r['status'] !== 200;
@@ -254,11 +261,17 @@ if ($log === null || $log === '') {
     ));
 }
 
-// SEC-19 Autentikasi: fitur belum dibangun, dilaporkan terbuka apa adanya
+// SEC-19 Autentikasi: semua endpoint data menolak request tanpa token dan dengan token palsu
 resetData($dataFile);
-$r = http('GET', $api);
-periksa('SEC-19', 'Autentikasi & otorisasi', $r['status'] === 200 ? 'OPEN' : 'PASS',
-    "GET tanpa kredensial -> HTTP {$r['status']}; login belum diimplementasikan");
+$status = [];
+foreach ([null, 'Bearer ' . str_repeat('0', 64)] as $auth) {
+    foreach ([['GET', ''], ['GET', '?action=export'], ['POST', ''], ['PUT', '?id=1'], ['DELETE', '?id=1'], ['POST', '?action=budget']] as [$metode, $query]) {
+        $status[] = kirimJson($metode, $api . $query, transaksiValid(), ['Authorization' => $auth])['status'];
+    }
+}
+$ditolak = count(array_keys($status, 401, true));
+periksa('SEC-19', 'Autentikasi & otorisasi', $ditolak === count($status) ? 'PASS' : ($legacy ? 'OPEN' : 'FAIL'),
+    "$ditolak dari " . count($status) . ' request tanpa token/token palsu ditolak HTTP 401');
 
 proc_terminate($server);
 hapusFolder($tmp);
