@@ -19,7 +19,7 @@ Kode awal gagal pada 16 dari 19 pemeriksaan. Setelah perbaikan, seluruh 16 temua
 | OPEN (risiko diketahui) | 1 | **1** |
 | Total pemeriksaan | 19 | 19 |
 
-Bukti mentah: [`P08_Scan_Keamanan_Sebelum.txt`](../bukti/P08_Scan_Keamanan_Sebelum.txt), [`P08_Scan_Keamanan_Sesudah.txt`](../bukti/P08_Scan_Keamanan_Sesudah.txt), [`P08_Log_Reproduksi_Versi_Lama.txt`](../bukti/P08_Log_Reproduksi_Versi_Lama.txt).
+Bukti mentah: [`P08_Scan_Keamanan_Sebelum.txt`](../arsip/bukti/pertemuan-08/P08_Scan_Keamanan_Sebelum.txt), [`P08_Scan_Keamanan_Sesudah.txt`](../arsip/bukti/pertemuan-08/P08_Scan_Keamanan_Sesudah.txt), [`P08_Log_Reproduksi_Versi_Lama.txt`](../arsip/bukti/pertemuan-08/P08_Log_Reproduksi_Versi_Lama.txt).
 
 ## 2. Metode dan Batasannya
 

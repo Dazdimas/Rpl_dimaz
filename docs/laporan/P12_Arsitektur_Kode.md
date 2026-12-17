@@ -30,9 +30,8 @@ Rpl_dimaz/
 │   ├── api/
 │   │   ├── api.php              Entrypoint Vercel (hanya require ../api.php)
 │   │   └── index.php            Entrypoint Vercel (hanya require ../index.php)
-│   ├── database.sql             Skema SQL cadangan (tabel transaksi & kategori) untuk migrasi ke database
 │   ├── vercel.json              Runtime vercel-php dan routing /api.php → /api/api.php
-│   └── .vercelignore            Mencegah database.sql dan .env ikut ter-deploy
+│   └── .vercelignore            Mencegah .env ikut ter-deploy
 │
 ├── tests/                       LAPISAN PENGUJIAN OTOMATIS
 │   ├── unit_tests.php           200 Unit Test fungsi murni config.php, tanpa server (±0,1 detik)
@@ -60,7 +59,7 @@ Rpl_dimaz/
 │   │   ├── P12_Arsitektur_Kode.md         Dokumen ini
 │   │   └── P13_Laporan_Project_Review.md  Finding bug, fixing bug, fitur kecil V1.2
 │   ├── presentasi/              Slide presentasi HTML + preview tampilan
-│   └── bukti/                   Screenshot, log test, log deploy, video demo (berawalan Pxx_)
+│   └── arsip/bukti/             Screenshot, log test, log deploy, video demo (per folder pertemuan-xx/)
 │
 ├── README.md                    Gambaran proyek, live demo, cara menjalankan
 ├── CHANGELOG.md                 Riwayat perubahan per versi
@@ -157,7 +156,7 @@ push ──► [200 Unit Tests] ──lulus──► [Build] ──lulus──�
 - **Build:** `php scripts/build.php` (lint, 200 UT, test integrasi, pindai keamanan, rakit paket).
 - **Deploy ke Vercel:** men-deploy backend lalu frontend dengan Vercel CLI. Job ini butuh secret `VERCEL_TOKEN`; jika secret belum diatur, job memberi peringatan dan melewati deploy.
 
-Bukti alur ini ada di `docs/bukti/P11_01_Screenshot_CICD_GitHub_Failed.png` (run merah, deploy terblokir) dan `docs/bukti/P11_04_Screenshot_CICD_GitHub_Passed.png` (run hijau).
+Bukti alur ini ada di `docs/arsip/bukti/pertemuan-11/P11_01_Screenshot_CICD_GitHub_Failed.png` (run merah, deploy terblokir) dan `docs/arsip/bukti/pertemuan-11/P11_04_Screenshot_CICD_GitHub_Passed.png` (run hijau).
 
 ### 2.5 Alur satu request: menambah transaksi
 

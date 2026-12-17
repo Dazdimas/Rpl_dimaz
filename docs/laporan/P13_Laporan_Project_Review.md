@@ -4,7 +4,7 @@
 |---|---|
 | **Repositori** | `Dazdimas/Rpl_dimaz`, review dari branch `V1.1`, rilis di branch `V1.2` |
 | **Aplikasi live** | https://keuangan-rpl.vercel.app |
-| **Bukti tampilan** | [`docs/bukti/P13_01_Screenshot_Web_Live_V1_2_CSV_Filter.png`](../bukti/P13_01_Screenshot_Web_Live_V1_2_CSV_Filter.png) |
+| **Bukti tampilan** | [`docs/arsip/bukti/pertemuan-13/P13_01_Screenshot_Web_Live_V1_2_CSV_Filter.png`](../arsip/bukti/pertemuan-13/P13_01_Screenshot_Web_Live_V1_2_CSV_Filter.png) |
 
 ## 1. Finding Bug
 

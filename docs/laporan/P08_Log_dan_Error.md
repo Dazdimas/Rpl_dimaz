@@ -1,6 +1,6 @@
 # Log Aman dan Analisis Penyebab Error
 
-Semua contoh di bawah adalah keluaran asli dari pengujian 5 November 2026, bukan rekaan. Sumber: [`P08_Contoh_Log_Aplikasi.jsonl`](../bukti/P08_Contoh_Log_Aplikasi.jsonl) dan [`P08_Log_Reproduksi_Versi_Lama.txt`](../bukti/P08_Log_Reproduksi_Versi_Lama.txt).
+Semua contoh di bawah adalah keluaran asli dari pengujian 5 November 2026, bukan rekaan. Sumber: [`P08_Contoh_Log_Aplikasi.jsonl`](../arsip/bukti/pertemuan-08/P08_Contoh_Log_Aplikasi.jsonl) dan [`P08_Log_Reproduksi_Versi_Lama.txt`](../arsip/bukti/pertemuan-08/P08_Log_Reproduksi_Versi_Lama.txt).
 
 ## 1. Aturan Log Aman
 
@@ -72,7 +72,7 @@ Fatal error:  Uncaught TypeError: hitungTotal(): Return value must be of type in
 | | |
 |---|---|
 | **Gejala** | Setelah satu `POST` dengan nominal `9223372036854775807`, API dan halaman backend menampilkan `Uncaught TypeError` di setiap request |
-| **Reproduksi** | Lihat bagian A pada [`P08_Log_Reproduksi_Versi_Lama.txt`](../bukti/P08_Log_Reproduksi_Versi_Lama.txt) |
+| **Reproduksi** | Lihat bagian A pada [`P08_Log_Reproduksi_Versi_Lama.txt`](../arsip/bukti/pertemuan-08/P08_Log_Reproduksi_Versi_Lama.txt) |
 | **Akar masalah** | Nominal tanpa batas atas. Penjumlahan melewati `PHP_INT_MAX`, PHP mengubahnya menjadi `float`, dan return type `int` pada `hitungTotal()` melempar `TypeError`. Nilai itu sudah tersimpan, jadi error berulang di setiap request |
 | **Perbaikan** | Nominal dibatasi 999.999.999.999 lewat `validasiBilangan()`, dan error ditangani handler global |
 | **Pencegahan** | Test nominal batas atas dan `nominal 9223372036854775807 ditolak`, serta SEC-08 |
